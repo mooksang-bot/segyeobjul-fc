@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-31" />
+<meta name="app-version" content="2026-12-21-33" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -162,7 +162,11 @@ form .num-in{width:4.6rem;text-align:center;flex-shrink:0}
 .err{margin:8px 0 0;font-size:21px;font-weight:700;color:var(--danger)}
 label .lab{display:block;margin-bottom:4px;font-size:19.5px;font-weight:700;color:var(--dim)}
 /* 작전판 */
-.pitch{position:relative;margin-top:12px;height:54dvh;max-height:560px;min-height:380px;border-radius:24px;overflow:hidden;
+.formation-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.formation-grid button{min-height:50px;border-radius:14px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);
+  font-size:19px;font-weight:900}
+.formation-grid button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pitch{position:relative;margin-top:12px;height:80dvh;max-height:820px;min-height:560px;border-radius:24px;overflow:hidden;
   box-shadow:0 4px 14px rgba(0,0,0,.2);border:1px solid rgba(0,0,0,.2);
   background-image:repeating-linear-gradient(0deg,#15803d 0 56px,#16a34a 56px 112px)}
 .pitch .line{position:absolute;border:3px solid rgba(255,255,255,.7);pointer-events:none}
@@ -553,6 +557,7 @@ function ensureShape() {
   if (!Array.isArray(S.tactics)) S.tactics = [];
   if (!S.daily || typeof S.daily !== "object") S.daily = {};
   if (!S.votes || typeof S.votes !== "object") S.votes = {};
+  if (!S.formations || typeof S.formations !== "object") S.formations = {};
   Object.keys(S.days).forEach(function (d) {
     var day = S.days[d];
     if (!Array.isArray(day.assignments)) day.assignments = [];
@@ -1161,7 +1166,24 @@ function matchHtml() {
 /* ---------- 작전판 ---------- */
 var FORMATION = [[50,90],[18,78],[39,80],[61,80],[82,78],[25,63],[50,66],[75,63],[28,49],[50,45],[72,49],
   [12,58],[88,58],[36,56],[64,56],[50,34],[20,38],[80,38],[42,72],[58,72],[50,56]];
+/* 전술(포메이션): 팀마다 고르면 그 모양대로 선수 자리가 정해져요. 골키퍼 1명 + 숫자 줄 (예: 4-2-3-1) */
+var FORMATIONS = ["4-4-2", "4-3-3", "4-2-3-1", "4-1-4-1", "3-5-2", "3-4-3", "5-3-2", "5-4-1"];
+function formationSlots(f) {
+  var lines = f.split("-").map(Number), slots = [[50, 92]];
+  lines.forEach(function (n, li) {
+    var y = lines.length === 1 ? 72 : 79 - li * (24 / (lines.length - 1)); // 수비 79 → 공격 55 (반 칸 안)
+    for (var i = 0; i < n; i++) slots.push([Math.round(10 + (80 * (i + 1)) / (n + 1)), Math.round(y)]);
+  });
+  return slots;
+}
+function placeSlot(team, base) {
+  if (team === "B") return { x: base[0], y: 100 - base[1] };
+  if (team === "C") return { x: base[0], y: 50 + (base[1] - 68) * 0.45 };
+  return { x: base[0], y: base[1] };
+}
 function tacticSlot(team, index) {
+  var f = S.formations[team];
+  if (f && index < 11) return placeSlot(team, formationSlots(f)[index]);
   var base = FORMATION[index % FORMATION.length], ring = Math.floor(index / FORMATION.length);
   var x = Math.min(92, Math.max(8, base[0] + ring * 6 - (ring % 2) * 12));
   if (team === "B") return { x: x, y: 100 - base[1] };
@@ -1184,6 +1206,15 @@ function tacticsHtml() {
       '<span class="dim" style="display:block;font-size:19.5px;font-weight:700">' + (on ? "추가 중" : "눌러서 고르기") + "</span></button>";
   }).join("") + "</div>";
 
+  var curF = S.formations[team] || "";
+  h += '<section class="card mt" aria-label="' + team + '팀 전술 정하기"><h3 class="sec score" style="margin:0">' + team + '팀 전술 정하기</h3>' +
+    '<p class="dim small bold" style="margin:4px 0 0">' + (curF ? "지금 전술 <b style=\"color:var(--accent);font-size:22px\">" + curF + "</b> · " : "") +
+    "전술을 고르면 작전판의 " + team + "팀 선수가 그 모양으로 자리를 잡아요.</p>" +
+    '<div class="formation-grid" role="group" aria-label="전술 고르기">' + FORMATIONS.map(function (f) {
+      var on = curF === f;
+      return '<button type="button" class="' + (on ? "on" : "") + '" data-act="formation" data-team="' + team + '" data-f="' + f +
+        '" aria-pressed="' + on + '">' + f + "</button>";
+    }).join("") + "</div></section>";
   h += '<div class="pitch" id="pitch" aria-label="축구 작전판">' +
     '<div class="line outer"></div><div class="line half"></div><div class="line circle"></div><div class="line spot"></div>' +
     '<div class="line box-t"></div><div class="line box-t2"></div><div class="line box-b"></div><div class="line box-b2"></div>';
@@ -1818,6 +1849,16 @@ document.addEventListener("click", function (e) {
     mutate(function () { delete S.days[U.date]; U.confirmDeleteDay = false; }, "날짜 기록을 지웠어요.");
   }
   else if (act === "tactics-team") { U.tacticsTeam = team; render(); }
+  else if (act === "formation") {
+    var fm = btn.getAttribute("data-f");
+    mutate(function () {
+      S.formations[team] = fm;
+      // 이미 올라간 이 팀 선수들을 올린 순서대로 새 전술 자리로 옮겨요
+      S.tactics.filter(function (t) { return t.team === team; }).forEach(function (t, i) {
+        var p2 = tacticSlot(team, i); t.x = p2.x; t.y = p2.y;
+      });
+    }, team + "팀 전술을 " + fm + "(으)로 정했어요.");
+  }
   else if (act === "tactics-add" && m) {
     var counts = { A: 0, B: 0, C: 0 };
     S.tactics.forEach(function (t) { counts[t.team]++; });
