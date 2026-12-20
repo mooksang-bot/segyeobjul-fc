@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-8" />
+<meta name="app-version" content="2026-12-21-9" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -46,11 +46,11 @@ header{flex-shrink:0;background:linear-gradient(135deg,#04331f,#065f36 55%,#0e7a
 .title-row img{width:44px;height:44px;border-radius:50%;border:2px solid #c8f169;object-fit:cover;flex-shrink:0}
 h1{margin:0;font-size:28px;line-height:1;white-space:nowrap}
 .sync-row{margin-left:auto;text-align:right}
-#sync-status{display:block;margin-top:3px;font-size:14px;font-weight:700;color:#dff3d2;line-height:1.25}
+#sync-status{display:block;margin-top:3px;font-size:18px;font-weight:700;color:#dff3d2;line-height:1.25}
 #sync-status.fail{color:#ffd9d4}
 .sync-btns{display:flex;gap:6px;justify-content:flex-end}
 .sync-btns button{min-height:40px;padding:4px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.55);
-  background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:900}
+  background:rgba(255,255,255,.14);color:#fff;font-size:21px;font-weight:900}
 #staff-line{margin:3px 0 0;font-size:22.5px;font-weight:600;line-height:1.25;color:rgba(255,255,255,.92)}
 #staff-line b{color:#c8f169;font-weight:900}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
@@ -58,7 +58,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 nav{flex-shrink:0;background:var(--surface);border-top:2px solid var(--border);box-shadow:0 -4px 20px rgba(0,0,0,.12);z-index:30}
 nav .nav-in{max-width:48rem;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-nav button{min-height:58px;padding:8px 2px;border:0;background:none;font-size:16px;font-weight:900;
+nav button{min-height:58px;padding:8px 2px;border:0;background:none;font-size:21px;font-weight:900;
   letter-spacing:-.03em;color:var(--dim);white-space:nowrap}
 nav button.on{background:var(--surface-alt);color:var(--accent);text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
 #notice{max-width:48rem;margin:8px auto 0;padding:0 12px}
@@ -75,7 +75,7 @@ nav button.on{background:var(--surface-alt);color:var(--accent);text-decoration:
 h2.sec{margin:16px 0 0;font-size:27px;line-height:1.25}
 h2.sec:first-child{margin-top:2px}
 h3.sec{margin:0;font-size:23px;line-height:1.25}
-.dim{color:var(--dim)} .small{font-size:16px} .bold{font-weight:700}
+.dim{color:var(--dim)} .small{font-size:21px} .bold{font-weight:700}
 .card{background:var(--surface);border-radius:24px;padding:16px;box-shadow:0 1px 5px rgba(0,0,0,.09)}
 .green-card{background:linear-gradient(135deg,#04331f,#065f36 55%,#0e7a3d);color:#fff;border-radius:24px;
   padding:12px 16px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
@@ -109,7 +109,7 @@ h3.sec{margin:0;font-size:23px;line-height:1.25}
 .record-card{display:block;width:100%;text-align:left;border:0;margin-top:12px}
 .record-card .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .day-card{display:block;width:100%;text-align:left;border:1px solid var(--border);margin-top:10px}
-.day-scores{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:8px;font-size:16px;font-weight:700}
+.day-scores{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:8px;font-size:21px;font-weight:700}
 .day-scores span{white-space:nowrap}
 .back-btn{margin-bottom:12px;min-height:50px;border-radius:16px;background:var(--surface);padding:8px 16px;
   font-size:18px;font-weight:900;color:var(--accent);border:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -121,7 +121,7 @@ h3.sec{margin:0;font-size:23px;line-height:1.25}
 .accent-btn.wide{width:100%;padding:14px}
 .score-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .score-btn{min-height:56px;border:0;border-radius:16px;background:var(--surface);padding:7px 12px;text-align:left;box-shadow:0 1px 4px rgba(0,0,0,.09)}
-.score-btn .top{display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:var(--dim);line-height:1.2}
+.score-btn .top{display:flex;justify-content:space-between;font-size:21px;font-weight:900;color:var(--dim);line-height:1.2}
 .score-btn .top .go{color:var(--accent)}
 .score-btn .line{font-size:19px;white-space:nowrap;line-height:1.25}
 .quarter-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
@@ -129,22 +129,22 @@ h3.sec{margin:0;font-size:23px;line-height:1.25}
 .quarter-list li{display:grid;grid-template-columns:2.7rem 7.6rem 1fr;align-items:center;gap:6px;
   background:var(--surface);border-radius:16px;padding:5px 10px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
 .q-badge{border-radius:8px;background:var(--surface-alt);border:1px solid var(--border);color:var(--accent);
-  text-align:center;padding:2px 4px;font-size:16px;font-weight:900;font-style:italic}
+  text-align:center;padding:2px 4px;font-size:21px;font-weight:900;font-style:italic}
 .q-score{font-size:19px;white-space:nowrap;line-height:1.15}
-.q-result{display:block;font-size:14px;font-weight:900;color:var(--gold);line-height:1.15}
-.q-scorers{font-size:15px;font-weight:600;color:var(--dim);line-height:1.2}
+.q-result{display:block;font-size:18px;font-weight:900;color:var(--gold);line-height:1.15}
+.q-scorers{font-size:19.5px;font-weight:600;color:var(--dim);line-height:1.2}
 .two-col{display:grid;gap:16px}
 @media (min-width:640px){.two-col{grid-template-columns:1fr 1fr}}
 .rank-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .rank-list li{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:10px 14px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
 .rank-no{width:30px;text-align:center;font-size:20px;color:var(--gold);flex-shrink:0}
 .num-badge{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;flex-shrink:0;
-  background:var(--surface-alt);border:1px solid var(--border);color:var(--accent);font-size:16px;font-weight:900}
+  background:var(--surface-alt);border:1px solid var(--border);color:var(--accent);font-size:21px;font-weight:900}
 .rows{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .row-card{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:16px;padding:10px 12px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
 .row-main{flex:1;min-width:0;text-align:left;border:0;background:none;padding:4px 0}
 .row-name{display:block;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row-sub{display:block;font-size:16px;color:var(--dim);line-height:1.3}
+.row-sub{display:block;font-size:21px;color:var(--dim);line-height:1.3}
 .mini-btn{border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);padding:8px 14px;font-weight:700;min-height:48px;flex-shrink:0}
 .mini-btn.danger{color:var(--danger);background:none;border:0;padding:8px 8px}
 .mini-btn.solid-danger{background:var(--danger);color:#fff;border:0}
@@ -153,8 +153,8 @@ form input[type=text],form input[type=number],form input[type=date],form select{
   background:var(--surface);padding:10px 12px;min-width:0}
 form .grow{flex:1;min-width:0}
 form .num-in{width:4.6rem;text-align:center;flex-shrink:0}
-.err{margin:8px 0 0;font-size:16px;font-weight:700;color:var(--danger)}
-label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:var(--dim)}
+.err{margin:8px 0 0;font-size:21px;font-weight:700;color:var(--danger)}
+label .lab{display:block;margin-bottom:4px;font-size:19.5px;font-weight:700;color:var(--dim)}
 /* 작전판 */
 .pitch{position:relative;margin-top:12px;height:54dvh;max-height:560px;min-height:380px;border-radius:24px;overflow:hidden;
   box-shadow:0 4px 14px rgba(0,0,0,.2);border:1px solid rgba(0,0,0,.2);
@@ -176,42 +176,42 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
   border:3px solid #fff;font-size:19px;font-weight:900;font-style:italic;box-shadow:0 4px 10px rgba(0,0,0,.35)}
 .token.sel .disc{border-color:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.55)}
 .token .tname{margin-top:2px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  border-radius:999px;background:rgba(0,0,0,.62);padding:1px 7px;font-size:13px;font-weight:700;color:#fff;line-height:1.3}
+  border-radius:999px;background:rgba(0,0,0,.62);padding:1px 7px;font-size:17px;font-weight:700;color:#fff;line-height:1.3}
 .disc-A{background:#a3e635;color:#1a2e05}.disc-B{background:#f97316;color:#fff}.disc-C{background:#2563eb;color:#fff}
 .roster-grid{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media (min-width:640px){.roster-grid{grid-template-columns:repeat(4,1fr)}}
 .roster-grid button{width:100%;min-height:58px;border-radius:16px;border:1px solid var(--border);background:var(--surface-alt);
   padding:6px 4px;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.roster-grid .rname{display:block;font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-grid .rname{display:block;font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .roster-grid .rname .num{color:var(--accent)}
-.roster-grid .rsub{display:inline-block;margin-top:2px;font-size:14px;font-weight:700;color:var(--dim)}
+.roster-grid .rsub{display:inline-block;margin-top:2px;font-size:18px;font-weight:700;color:var(--dim)}
 .roster-grid button.placed{color:var(--dim)}
 .roster-grid .placed-tag{border-radius:6px;padding:0 7px;font-weight:900;color:#fff}
 .placed-tag-A{background:#7fb800}.placed-tag-B{background:#e65100}.placed-tag-C{background:#1565c0}
 /* 선수기록 */
 .leaders{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
 .leaders .card{padding:12px 6px}
-.leaders .t{font-size:16px;font-weight:900;color:var(--gold)}
+.leaders .t{font-size:21px;font-weight:900;color:var(--gold)}
 .leaders .n{margin-top:4px;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.leaders .c{font-size:26px}.leaders .c span{font-size:15px}
+.leaders .c{font-size:26px}.leaders .c span{font-size:19.5px}
 .sort-row{display:flex;gap:8px;margin-top:18px}
 .sort-row button{flex:1;border:0;border-radius:16px;padding:12px 4px;font-size:18px;font-weight:900;background:var(--surface);color:var(--dim)}
 .sort-row button.on{background:var(--accent);color:var(--on-accent)}
-.stat-right{flex-shrink:0;text-align:right;font-size:16px;line-height:1.3}
-.hist{border-top:1px solid var(--border);padding:12px 16px;font-size:16px}
+.stat-right{flex-shrink:0;text-align:right;font-size:21px;line-height:1.3}
+.hist{border-top:1px solid var(--border);padding:12px 16px;font-size:21px}
 .hist ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hist li{display:flex;flex-wrap:wrap;gap:4px 12px}
 /* 회비·장부 */
 .summary3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
 .summary3 .card{padding:12px 6px}
-.summary3 .t{font-size:16px;font-weight:700;color:var(--dim)}
+.summary3 .t{font-size:21px;font-weight:700;color:var(--dim)}
 .summary3 .v{font-size:23px;line-height:1.35}
-.summary3 .v span{font-size:15px;color:var(--dim)}
+.summary3 .v span{font-size:19.5px;color:var(--dim)}
 .dues-amt{width:7rem;text-align:right;font-weight:700;border-radius:12px;border:1px solid var(--border);background:var(--surface);padding:10px 8px}
 .paid-btn{flex-shrink:0;border-radius:12px;padding:12px 16px;font-size:18px;font-weight:900;border:1px solid var(--border);
   background:var(--surface-alt);color:var(--dim)}
 .paid-btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.kind-tag{flex-shrink:0;border-radius:8px;padding:3px 9px;font-size:15px;font-weight:900;color:#fff}
+.kind-tag{flex-shrink:0;border-radius:8px;padding:3px 9px;font-size:19.5px;font-weight:900;color:#fff}
 .kind-income{background:var(--accent);color:var(--on-accent)} .kind-expense{background:var(--danger)}
 .ledger-amt{flex-shrink:0;font-size:18px}
 .amt-income{color:var(--accent)} .amt-expense{color:var(--danger)}
@@ -224,7 +224,7 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .match-score select{width:100%;border:0;border-radius:12px;padding:10px 6px;text-align:center;font-size:19px;font-weight:900;color:#fff}
 .match-score .big{margin:4px 0;padding:2px 0;text-align:center;font-size:62px;line-height:1}
 .match-score .colon{font-size:32px;color:var(--dim);padding-top:56px}
-.extra-row{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:600}
+.extra-row{display:flex;align-items:center;justify-content:center;gap:6px;font-size:21px;font-weight:600}
 .extra-row button{border-radius:9px;background:var(--surface-alt);border:1px solid var(--border);padding:4px 12px;font-weight:900;min-height:44px;min-width:44px}
 .extra-row button:disabled{opacity:.4}
 .stat-cells{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
@@ -244,7 +244,7 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .mvp .t{margin:0;font-size:17px;font-weight:900}
 .mvp .n{margin:0;font-size:26px;font-weight:900;line-height:1.25}
 .stat-cell{border-radius:12px;background:var(--surface-alt);padding:6px;text-align:center}
-.stat-cell .t{font-size:16px;font-weight:700;color:var(--dim)}
+.stat-cell .t{font-size:21px;font-weight:700;color:var(--dim)}
 .stat-cell .t b{font-size:18px;color:var(--text)}
 .stat-cell .btns{display:flex;gap:4px;margin-top:2px}
 .stat-cell .btns button{flex:1;min-height:48px;border-radius:12px;font-size:21px;font-weight:900}
@@ -255,8 +255,8 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .player-row:first-of-type{border-top:0}
 .player-head{display:flex;align-items:center;gap:8px}
 .player-head .nm{flex:1;min-width:0;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pos{margin-left:6px;font-size:15px;font-weight:900;color:var(--accent)}
-.goal-chip{min-height:44px;border:0;border-radius:999px;padding:7px 14px;font-size:16px;font-weight:700}
+.pos{margin-left:6px;font-size:19.5px;font-weight:900;color:var(--accent)}
+.goal-chip{min-height:44px;border:0;border-radius:999px;padding:7px 14px;font-size:21px;font-weight:700}
 .goal-A{background:rgba(127,184,0,.16)} .goal-B{background:rgba(230,81,0,.14)} .goal-C{background:rgba(21,101,192,.14)}
 /* 모달·비밀번호 */
 .modal-bg{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);padding:16px;
@@ -278,8 +278,8 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .gate-box input::placeholder{color:rgba(255,255,255,.65);letter-spacing:.1em;font-size:19px}
 .gate-box .enter{border:0;border-radius:16px;background:#c8f169;color:#04331f;padding:15px;font-size:21px;font-weight:900}
 .gate-err{margin:0;font-size:17px;font-weight:800;color:#ffd9d4;min-height:26px}
-.gate-help{margin:20px 0 0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.85)}
-.foot-help{margin:18px 2px 0;font-size:15px;line-height:1.6;color:var(--dim)}
+.gate-help{margin:20px 0 0;font-size:19.5px;line-height:1.55;color:rgba(255,255,255,.85)}
+.foot-help{margin:18px 2px 0;font-size:19.5px;line-height:1.6;color:var(--dim)}
 .center{text-align:center}
 .mt{margin-top:12px}.mt-lg{margin-top:20px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -289,7 +289,7 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 @media (prefers-color-scheme:dark){:root{--dim:#e2f0e6;--border:#3d8560}}
 body{font-size:19px;line-height:1.55;font-weight:600;letter-spacing:.01em}
 input,select,textarea{font-size:19px;font-weight:700}
-#sync-status{font-size:15.5px;color:#eef9e2}
+#sync-status{font-size:20px;color:#eef9e2}
 .sync-btns button{font-size:17px}
 #staff-line{font-weight:800;line-height:1.35;color:#fff}
 nav button{font-size:17.5px;min-height:62px;color:var(--text);opacity:.82}
@@ -301,24 +301,30 @@ h2.sec{font-size:29px} h3.sec{font-size:25px}
 .small{font-size:17.5px}
 .chip{font-size:18.5px;font-weight:800;min-height:50px}
 .day-scores{font-size:17.5px}
-.q-badge{font-size:17px}.q-score{font-size:20px}.q-result{font-size:15.5px}.q-scorers{font-size:16.5px;font-weight:700;color:var(--text)}
+.q-badge{font-size:17px}.q-score{font-size:20px}.q-result{font-size:20px}.q-scorers{font-size:21.5px;font-weight:700;color:var(--text)}
 .row-name{font-size:20.5px}.row-sub{font-size:17.5px;line-height:1.45}
 .mini-btn,.sub-btn{font-size:18px;font-weight:800}
 .err{font-size:17.5px}
-label .lab{font-size:16.5px;color:var(--text)}
+label .lab{font-size:21.5px;color:var(--text)}
 .pitch .empty{font-size:20px;color:#fff}
-.token .tname{font-size:15px;font-weight:800;background:rgba(0,0,0,.78);padding:2px 8px}
-.roster-grid .rname{font-size:17.5px}.roster-grid .rsub{font-size:15.5px;color:var(--text)}
-.leaders .t{font-size:17px}.leaders .n{font-size:20px}.leaders .c span{font-size:16.5px}
+.token .tname{font-size:19.5px;font-weight:800;background:rgba(0,0,0,.78);padding:2px 8px}
+.roster-grid .rname{font-size:17.5px}.roster-grid .rsub{font-size:20px;color:var(--text)}
+.leaders .t{font-size:17px}.leaders .n{font-size:20px}.leaders .c span{font-size:21.5px}
 .stat-right{font-size:17.5px}.hist{font-size:17.5px}
-.summary3 .t{font-size:17px;color:var(--text)}.summary3 .v{font-size:24px}.summary3 .v span{font-size:16.5px;color:var(--text)}
-.kind-tag{font-size:16px}.ledger-amt{font-size:19px}
+.summary3 .t{font-size:17px;color:var(--text)}.summary3 .v{font-size:24px}.summary3 .v span{font-size:21.5px;color:var(--text)}
+.kind-tag{font-size:21px}.ledger-amt{font-size:19px}
 .extra-row{font-size:17.5px;font-weight:700}
 .stat-cell .t{font-size:17px;color:var(--text)}.stat-cell .t b{font-size:19px}
-.player-head .nm{font-size:20.5px;font-weight:800}.pos{font-size:16.5px}.goal-chip{font-size:17.5px;font-weight:800;min-height:48px}
+.player-head .nm{font-size:20.5px;font-weight:800}.pos{font-size:21.5px}.goal-chip{font-size:17.5px;font-weight:800;min-height:48px}
 .score-btn .top{font-size:17px;color:var(--text)}.score-btn .line{font-size:20px;font-weight:800}
-.gate-box .sub{font-size:18.5px;color:#fff}.gate-help{font-size:16.5px;color:#eef9e2}.gate-err{font-size:18px}
-.foot-help{font-size:16.5px;line-height:1.65;color:var(--text)}
+.gate-box .sub{font-size:18.5px;color:#fff}.gate-help{font-size:21.5px;color:#eef9e2}.gate-err{font-size:18px}
+.foot-help{font-size:21.5px;line-height:1.65;color:var(--text)}
+/* 글씨 확대 (2026-12-21): 작은 글씨 30% 키움. 한 줄에 안 들어가면 잘리지 않고 다음 줄로 내려가요 */
+.row-card{flex-wrap:wrap}
+.row-main{flex:1 1 7em;min-width:7em}
+.row-name,.token .tname,.roster-grid .rname,.leaders .n,.player-head .nm{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all}
+.row-sub{word-break:keep-all}
+.row-card .paid-btn{margin-left:auto}
 </style>
 </head>
 <body>
@@ -681,7 +687,7 @@ function onlineHtml() {
     .sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
   var h = '<button type="button" class="online-box" data-act="online-open" aria-expanded="' + !!U.onlineOpen + '">' +
     '<span><span class="lbl"><span class="dot" aria-hidden="true"></span>실제 접속중</span>' +
-    '<span class="dim bold" style="display:block;font-size:16px">' + (U.onlineOpen ? "명단 접기 ▴" : "누르면 명단이 보여요 ▾") + "</span></span>" +
+    '<span class="dim bold" style="display:block;font-size:21px">' + (U.onlineOpen ? "명단 접기 ▴" : "누르면 명단이 보여요 ▾") + "</span></span>" +
     '<span class="score cnt">' + list.length + "<span>명</span></span></button>";
   if (U.onlineOpen) {
     h += '<div class="card mt">' + (list.length
@@ -778,7 +784,7 @@ function rosterHtml() {
     return '<button type="button" class="team-card' + (open ? " open" : "") + '" data-act="dec-open-team" data-team="' + team +
       '" aria-expanded="' + open + '" aria-label="12월 ' + team + "팀 " + t.members.length + "명 명단 " + (open ? "접기" : "보기") + '">' +
       badge(team) + '<span class="score cnt" style="display:block">' + t.members.length + "<span>명</span></span>" +
-      '<span class="dim" style="display:block;font-size:15px;font-weight:700;line-height:1.3">' + esc(t.vest || VEST[team]) +
+      '<span class="dim" style="display:block;font-size:19.5px;font-weight:700;line-height:1.3">' + esc(t.vest || VEST[team]) +
       (captain ? "<br>주장 " + esc(captain.name) : "") + "</span>" +
       '<span class="dim bold" style="display:block">' + (open ? "명단 접기 ▴" : "명단 보기 ▾") + "</span></button>";
   }).join("") + "</div>";
@@ -941,7 +947,7 @@ function dayTeamCardHtml(team) {
       '<button type="button" class="row-main" data-act="day-select" data-id="' + m.id + '" aria-expanded="' + sel +
       '" aria-label="' + esc(m.name) + ' 선수 다른 팀으로 이동하기 박스 ' + (sel ? "닫기" : "보기") + '">' +
       '<span class="row-name">' + (i + 1) + ". " + esc(m.name) + "</span></button>" +
-      '<span class="dim" style="flex-shrink:0;border-radius:999px;background:var(--surface);border:1px solid var(--border);padding:5px 12px;font-size:15px;font-weight:900">' +
+      '<span class="dim" style="flex-shrink:0;border-radius:999px;background:var(--surface);border:1px solid var(--border);padding:5px 12px;font-size:19.5px;font-weight:900">' +
       (sel ? "이동 닫기 ▴" : "팀 이동 ▾") + "</span></div>";
     if (sel) row += moveBox(m.name, team, "day-move", m.id,
       '<button type="button" class="sub-btn" data-act="edit-member" data-id="' + m.id + '">이름·번호 수정</button>' +
@@ -1106,8 +1112,8 @@ function tacticsHtml() {
       '" aria-label="' + t + "팀으로 추가하기, 현재 " + counts[t] + '명" style="' +
       (on ? "outline:4px solid var(--accent);outline-offset:-4px" : "") + '">' +
       '<span class="badge score" style="background:' + ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[t]) + '">' + t + "팀</span>" +
-      '<span class="score" style="display:block;font-size:31px;line-height:1.25">' + counts[t] + '<span style="font-size:16px">명</span></span>' +
-      '<span class="dim" style="display:block;font-size:15px;font-weight:700">' + (on ? "추가 중" : "눌러서 고르기") + "</span></button>";
+      '<span class="score" style="display:block;font-size:31px;line-height:1.25">' + counts[t] + '<span style="font-size:21px">명</span></span>' +
+      '<span class="dim" style="display:block;font-size:19.5px;font-weight:700">' + (on ? "추가 중" : "눌러서 고르기") + "</span></button>";
   }).join("") + "</div>";
 
   h += '<div class="pitch" id="pitch" aria-label="축구 작전판">' +
@@ -1131,7 +1137,7 @@ function tacticsHtml() {
     h += '<div class="card mt" style="outline:2px solid #f5c542"><p class="score" style="font-size:21px;margin:0">' +
       (selM.number == null ? "" : selM.number + "번 ") + esc(selM.name) + " " +
       '<span class="badge score" style="background:' + ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[selT.team]) +
-      ';font-size:16px">' + selT.team + '팀</span></p><div class="move-btns">' +
+      ';font-size:21px">' + selT.team + '팀</span></p><div class="move-btns">' +
       TEAMS.filter(function (t) { return t !== selT.team; }).map(function (t) {
         return '<button type="button" class="move-btn move-' + t + '" data-act="tactics-move" data-id="' + selT.memberId +
           '" data-team="' + t + '" aria-label="' + esc(selM.name) + " 선수를 " + t + '팀으로 이동" style="min-width:0;font-size:17px">' +
@@ -1156,7 +1162,7 @@ function tacticsHtml() {
   h += '<section class="card mt" aria-label="명단 추가"><div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px">' +
     '<h3 class="sec score">명단 추가</h3><span class="dim bold">전체 ' + S.members.length + '명</span></div>' +
     '<p class="dim small bold" style="margin:4px 0 0">이름을 누르면 <span class="badge score" style="background:' +
-    ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[team]) + ';font-size:15px;padding:1px 8px">' + team +
+    ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[team]) + ';font-size:19.5px;padding:1px 8px">' + team +
     "팀</span>으로 작전판에 올라가요.</p>" +
     '<form id="tactics-add-form" class="mt"><div class="field-row">' +
     '<input class="grow" type="text" id="tactics-new-name" aria-label="새 선수 이름" placeholder="새 이름 입력 (예: 홍길동)">' +
@@ -1431,8 +1437,8 @@ function duesHtml() {
       var amount = d ? d.amount : (m.monthlyDues || 0);
       var paid = d ? !!d.paid : false;
       return '<li class="row-card">' + numBadge(m) +
-        '<span style="flex:1;min-width:0"><span class="row-name">' + esc(m.name) + "</span>" +
-        (d && d.note ? '<span class="row-sub" style="font-size:15px;font-weight:600">' + esc(d.note) + "</span>" : "") + "</span>" +
+        '<span style="flex:1 1 7em;min-width:7em"><span class="row-name">' + esc(m.name) + "</span>" +
+        (d && d.note ? '<span class="row-sub" style="font-size:19.5px;font-weight:600">' + esc(d.note) + "</span>" : "") + "</span>" +
         '<label><span class="sr-only">' + esc(m.name) + ' 회비 금액</span>' +
         '<input class="dues-amt" type="number" inputmode="numeric" placeholder="금액" aria-label="' + esc(m.name) +
         ' 회비 금액" data-dues-amount="' + m.id + '" value="' + (amount > 0 ? amount : "") + '"></label>' +
