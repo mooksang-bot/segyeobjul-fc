@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-33" />
+<meta name="app-version" content="2026-12-21-36" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -162,11 +162,20 @@ form .num-in{width:4.6rem;text-align:center;flex-shrink:0}
 .err{margin:8px 0 0;font-size:21px;font-weight:700;color:var(--danger)}
 label .lab{display:block;margin-bottom:4px;font-size:19.5px;font-weight:700;color:var(--dim)}
 /* 작전판 */
+.token .pos-in{font-size:15px;font-style:normal;letter-spacing:-.02em}
+.pos-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.pos-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--border)}
+.pos-list li:first-child{border-top:0}
+.pos-name{font-size:20px;font-weight:900}
+.pos-list select{min-height:48px;min-width:11em;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt);
+  color:var(--text);font-size:18px;font-weight:800;padding:4px 8px}
+.pos-grid{grid-template-columns:repeat(5,1fr)}
+.pos-grid button{font-size:17px;min-height:46px}
 .formation-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .formation-grid button{min-height:50px;border-radius:14px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);
   font-size:19px;font-weight:900}
 .formation-grid button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.pitch{position:relative;margin-top:12px;height:80dvh;max-height:820px;min-height:560px;border-radius:24px;overflow:hidden;
+.pitch{position:relative;margin-top:12px;height:max(760px,92dvh);border-radius:24px;overflow:hidden;
   box-shadow:0 4px 14px rgba(0,0,0,.2);border:1px solid rgba(0,0,0,.2);
   background-image:repeating-linear-gradient(0deg,#15803d 0 56px,#16a34a 56px 112px)}
 .pitch .line{position:absolute;border:3px solid rgba(255,255,255,.7);pointer-events:none}
@@ -1176,6 +1185,42 @@ function formationSlots(f) {
   });
   return slots;
 }
+/* 포지션(영어 표시): 고르면 작전판 그 자리로 옮겨요. 같은 포지션이 여러 명이면 옆으로 나란히 정리해요.
+   좌표는 A팀(아래쪽) 기준이고 B팀은 위아래를 뒤집어요. */
+// [코드, 한글, 가로 위치, 줄] 줄: 0 골키퍼 · 1 수비 · 2 윙백/수비형 · 3 미드 · 4 공격형 · 5 공격
+var PITCH_POS = [
+  ["GK", "골키퍼", 50, 0], ["LB", "왼쪽 수비", 14, 1], ["CB", "중앙 수비", 50, 1], ["RB", "오른쪽 수비", 86, 1],
+  ["LWB", "왼쪽 윙백", 12, 2], ["CDM", "수비형 미드필더", 50, 2], ["RWB", "오른쪽 윙백", 88, 2],
+  ["LM", "왼쪽 미드필더", 14, 3], ["CM", "중앙 미드필더", 50, 3], ["RM", "오른쪽 미드필더", 86, 3],
+  ["CAM", "공격형 미드필더", 50, 4], ["LW", "왼쪽 윙어", 16, 5], ["RW", "오른쪽 윙어", 84, 5],
+  ["CF", "중앙 공격수", 50, 5], ["ST", "스트라이커", 50, 5]];
+
+function posInfo(code) { return PITCH_POS.find(function (p) { return p[0] === code; }); }
+// 이 팀에서 포지션이 정해진 선수들을 깔끔하게 다시 세워요
+function arrangeByPosition(team) {
+  var groups = {}, levels = {};
+  S.tactics.forEach(function (t) {
+    var info = t.team === team && t.pos && posInfo(t.pos); if (!info) return;
+    var key = info[3] + "|" + info[2]; // 같은 줄·같은 가로 위치(예: CF와 ST)는 한 묶음으로 나란히
+    (groups[key] = groups[key] || []).push(t); levels[info[3]] = true;
+  });
+  // 쓰는 줄만 골키퍼(94)부터 하프라인 앞(57)까지 고르게 나눠요 (상대 팀 공격수와 겹치지 않게)
+  var used = Object.keys(levels).map(Number).sort(), yOf = {};
+  used.forEach(function (lv, i) { yOf[lv] = used.length === 1 ? 80 : 94 - i * (37 / (used.length - 1)); });
+  Object.keys(groups).forEach(function (key) {
+    var lv = Number(key.split("|")[0]), bx = Number(key.split("|")[1]);
+    var list = groups[key].sort(function (a, b) {
+      var ma = memberById(a.memberId), mb = memberById(b.memberId);
+      return (ma ? ma.name : "").localeCompare(mb ? mb.name : "", "ko");
+    });
+    var gap = bx === 50 ? 20 : 0;
+    list.forEach(function (t, i) {
+      var off = i - (list.length - 1) / 2;
+      var x = Math.min(92, Math.max(8, bx + off * gap + (bx === 50 ? 0 : off * 10 * (bx < 50 ? 1 : -1))));
+      var p2 = placeSlot(team, [Math.round(x), Math.round(yOf[lv])]); t.x = p2.x; t.y = p2.y;
+    });
+  });
+}
 function placeSlot(team, base) {
   if (team === "B") return { x: base[0], y: 100 - base[1] };
   if (team === "C") return { x: base[0], y: 50 + (base[1] - 68) * 0.45 };
@@ -1227,25 +1272,10 @@ function tacticsHtml() {
     return '<button type="button" class="token' + (sel ? " sel" : "") + '" data-token="' + t.memberId +
       '" style="left:' + t.x + "%;top:" + t.y + '%" aria-pressed="' + sel + '" aria-label="' + esc(m.name) + " " + t.team +
       '팀 선수 말, 끌어서 이동, 눌러서 선택"><span class="disc disc-' + t.team + ' score">' +
-      (m.number == null ? t.team : m.number) + '</span><span class="tname">' + esc(m.name) + "</span></button>";
+      (t.pos ? '<span class="pos-in">' + t.pos + "</span>" : (m.number == null ? t.team : m.number)) +
+      '</span><span class="tname">' + esc(m.name) + "</span></button>";
   }).join("") + "</div>";
 
-  var selT = S.tactics.find(function (t) { return t.memberId === U.tacticsSelectedId; });
-  var selM = selT ? memberById(selT.memberId) : null;
-  if (selT && selM) {
-    h += '<div class="card mt" style="outline:2px solid #f5c542"><p class="score" style="font-size:21px;margin:0">' +
-      (selM.number == null ? "" : selM.number + "번 ") + esc(selM.name) + " " +
-      '<span class="badge score" style="background:' + ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[selT.team]) +
-      ';font-size:21px">' + selT.team + '팀</span></p><div class="move-btns">' +
-      TEAMS.filter(function (t) { return t !== selT.team; }).map(function (t) {
-        return '<button type="button" class="move-btn move-' + t + '" data-act="tactics-move" data-id="' + selT.memberId +
-          '" data-team="' + t + '" aria-label="' + esc(selM.name) + " 선수를 " + t + '팀으로 이동" style="min-width:0;font-size:17px">' +
-          t + "팀으로 이동</button>";
-      }).join("") +
-      '<button type="button" class="move-btn" data-act="tactics-remove" data-id="' + selT.memberId +
-      '" aria-label="' + esc(selM.name) + ' 선수를 작전판에서 빼기" style="min-width:0;font-size:17px;background:var(--surface-alt);color:var(--danger);border:1px solid var(--border)">작전판에서 빼기</button>' +
-      "</div></div>";
-  }
   if (S.tactics.length > 0) {
     h += '<div class="mt" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap">';
     if (U.confirmClearTactics) {
@@ -1284,7 +1314,64 @@ function tacticsHtml() {
          : '<span class="rsub">＋ ' + team + "팀에 추가</span>") + "</button></li>";
   }).join("") + "</ul>";
   h += "</section>";
+  if (roster.length) {
+    var posOpts = function (cur) {
+      return '<option value="">포지션 선택</option>' + PITCH_POS.map(function (p) {
+        return '<option value="' + p[0] + '"' + (cur === p[0] ? " selected" : "") + ">" + p[0] + " · " + p[1] + "</option>";
+      }).join("");
+    };
+    h += '<section class="card mt" aria-label="' + team + '팀 포지션 정하기"><h3 class="sec score" style="margin:0">' + team + "팀 포지션 정하기</h3>" +
+      '<p class="dim small bold" style="margin:4px 0 0">포지션을 고르면 작전판의 그 자리로 바로 옮겨지고, 원 안에 포지션이 표시돼요.</p>' +
+      '<ul class="pos-list">' + roster.map(function (m) {
+        var p = placed[m.id], other = p && p.team !== team;
+        return '<li><span class="pos-name">' + esc(m.name) + (other ? ' <span class="dim small">(' + p.team + "팀에 있음)</span>" : "") + "</span>" +
+          '<select data-pos-id="' + m.id + '" aria-label="' + esc(m.name) + ' 포지션"' + (other ? " disabled" : "") + ">" +
+          posOpts(p && !other ? p.pos || "" : "") + "</select></li>";
+      }).join("") + "</ul></section>";
+  }
+  if (U.tacticsSelectedId) h += playerWindowHtml();
   return h;
+}
+/* 작전판에서 선수를 누르면 열리는 개인 창: 골·어시·수비·활약도 점수를 주고 저장하면 작전판으로 돌아가요 */
+function playerWindowHtml() {
+  var t = S.tactics.find(function (x) { return x.memberId === U.tacticsSelectedId; });
+  var m = t ? memberById(t.memberId) : null;
+  if (!t || !m) return "";
+  var d = U.scoreDraft || dailyScore(todayStr(), m.id);
+  function cell(kind, label) {
+    return '<div class="stat-cell"><p class="t" style="margin:0">' + label + " <b>" + d[kind] + '</b></p><div class="btns">' +
+      '<button type="button" class="minus" data-act="draft" data-kind="' + kind + '" data-delta="-1" ' + (d[kind] === 0 ? "disabled " : "") +
+      'aria-label="' + label + ' 빼기">−</button><button type="button" class="plus" data-act="draft" data-kind="' + kind +
+      '" data-delta="1" aria-label="' + label + ' 주기">+</button></div></div>';
+  }
+  return '<div class="team-page" role="dialog" aria-modal="true" aria-label="' + esc(m.name) + ' 선수 점수"><div class="team-page-in">' +
+    '<div class="card"><p class="score" style="font-size:28px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+    badge(t.team) + esc(m.name) + (t.pos ? ' <span class="dim" style="font-size:22px">' + t.pos + "</span>" : "") + "</p>" +
+    '<p class="dim small bold" style="margin:6px 0 0">' + fmtDate(todayStr()) + " 점수 · + 를 누르고 저장하세요.</p>" +
+    '<div class="stat-cells" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">' +
+    cell("goal", "골") + cell("assist", "어시") + cell("defense", "수비") + cell("play", "활약도") + "</div>" +
+    '<p class="bold" style="margin:16px 0 0;font-size:20px">포지션</p>' +
+    '<div class="formation-grid pos-grid" role="group" aria-label="포지션 고르기">' + PITCH_POS.map(function (p) {
+      var on = U.posDraft === p[0];
+      return '<button type="button" class="' + (on ? "on" : "") + '" data-act="pos-draft" data-pos="' + p[0] + '" aria-pressed="' + on +
+        '" title="' + p[1] + '">' + p[0] + "</button>";
+    }).join("") + "</div>" +
+    '<p class="dim small bold" style="margin:6px 0 0">' + (U.posDraft ? U.posDraft + " · " + posInfo(U.posDraft)[1] + " (다시 누르면 지워져요)" : "포지션을 고르면 작전판 그 자리로 옮겨요.") + "</p>" +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">' +
+    '<button type="button" class="home-btn" style="justify-content:center;margin:0" data-act="draft-save">저장</button>' +
+    '<button type="button" class="home-btn" style="justify-content:center;margin:0;background:var(--surface-alt);color:var(--text)" data-act="draft-cancel">취소</button></div></div>' +
+    '<div class="card mt"><p class="bold" style="margin:0">작전판 정리</p><div class="move-btns">' +
+    TEAMS.filter(function (x) { return x !== t.team; }).map(function (x) {
+      return '<button type="button" class="move-btn move-' + x + '" data-act="tactics-move" data-id="' + m.id + '" data-team="' + x +
+        '" style="min-width:0;font-size:17px">' + x + "팀으로 이동</button>";
+    }).join("") +
+    '<button type="button" class="move-btn" data-act="tactics-remove" data-id="' + m.id +
+    '" style="min-width:0;font-size:17px;background:var(--surface-alt);color:var(--danger);border:1px solid var(--border)">작전판에서 빼기</button>' +
+    "</div></div></div></div>";
+}
+function openPlayerWindow(memberId) {
+  var t = S.tactics.find(function (x) { return x.memberId === memberId; });
+  U.tacticsSelectedId = memberId; U.scoreDraft = dailyScore(todayStr(), memberId); U.posDraft = t && t.pos || ""; render();
 }
 function bindTacticsDrag() {
   var pitch = document.getElementById("pitch");
@@ -1316,17 +1403,13 @@ function bindTacticsDrag() {
           var t = S.tactics.find(function (x) { return x.memberId === memberId; });
           if (t) { t.x = Math.round(d.x * 10) / 10; t.y = Math.round(d.y * 10) / 10; }
         }, (m ? m.name : "") + " 선수를 옮겼어요.");
-      } else {
-        U.tacticsSelectedId = U.tacticsSelectedId === memberId ? null : memberId;
-        render();
-      }
+      } else openPlayerWindow(memberId);
     });
     el.addEventListener("pointercancel", function () { drag = null; render(); });
     el.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        U.tacticsSelectedId = U.tacticsSelectedId === memberId ? null : memberId;
-        render();
+        openPlayerWindow(memberId);
       }
     });
   });
@@ -1637,7 +1720,8 @@ function ledgerHtml() {
 
 /* ---------- 렌더 ---------- */
 function render() {
-  document.body.classList.toggle("team-open", U.tab === "match" && U.matchView === "roster" && !!U.decOpenTeam);
+  document.body.classList.toggle("team-open", (U.tab === "match" && U.matchView === "roster" && !!U.decOpenTeam) ||
+    (U.tab === "tactics" && !!U.tacticsSelectedId));
   var staffGroups = [["단장"], ["감독", "코치"], ["총무", "회계"]];
   var staffUsed = {};
   var staffLines = staffGroups.map(function (roles) {
@@ -1849,6 +1933,22 @@ document.addEventListener("click", function (e) {
     mutate(function () { delete S.days[U.date]; U.confirmDeleteDay = false; }, "날짜 기록을 지웠어요.");
   }
   else if (act === "tactics-team") { U.tacticsTeam = team; render(); }
+  else if (act === "draft") {
+    var dk2 = btn.getAttribute("data-kind");
+    U.scoreDraft[dk2] = Math.max(0, U.scoreDraft[dk2] + Number(btn.getAttribute("data-delta"))); render();
+  }
+  else if (act === "pos-draft") { var pc = btn.getAttribute("data-pos"); U.posDraft = U.posDraft === pc ? "" : pc; render(); }
+  else if (act === "draft-cancel") { U.tacticsSelectedId = null; U.scoreDraft = null; render(); }
+  else if (act === "draft-save") {
+    var sid = U.tacticsSelectedId, dr = U.scoreDraft, sm = memberById(sid), posDr = U.posDraft;
+    U.tacticsSelectedId = null; U.scoreDraft = null;
+    mutate(function () {
+      var day = S.daily[todayStr()] = S.daily[todayStr()] || {};
+      day[sid] = { goal: dr.goal, assist: dr.assist, defense: dr.defense, play: dr.play };
+      var st = S.tactics.find(function (x) { return x.memberId === sid; });
+      if (st) { if (posDr) st.pos = posDr; else delete st.pos; arrangeByPosition(st.team); }
+    }, sm ? sm.name + " 점수를 저장했어요." : "");
+  }
   else if (act === "formation") {
     var fm = btn.getAttribute("data-f");
     mutate(function () {
@@ -1857,6 +1957,7 @@ document.addEventListener("click", function (e) {
       S.tactics.filter(function (t) { return t.team === team; }).forEach(function (t, i) {
         var p2 = tacticSlot(team, i); t.x = p2.x; t.y = p2.y;
       });
+      arrangeByPosition(team);
     }, team + "팀 전술을 " + fm + "(으)로 정했어요.");
   }
   else if (act === "tactics-add" && m) {
@@ -1870,7 +1971,8 @@ document.addEventListener("click", function (e) {
   else if (act === "tactics-move" && m) {
     mutate(function () {
       var t = S.tactics.find(function (x) { return x.memberId === id; });
-      if (t) t.team = team;
+      if (t) { t.team = team; delete t.pos; }
+      U.tacticsSelectedId = null; U.scoreDraft = null;
     }, m.name + " 선수를 " + team + "팀으로 옮겼어요.");
   }
   else if (act === "tactics-remove" && m) {
@@ -1946,6 +2048,16 @@ document.addEventListener("change", function (e) {
     U.date = el.value; U.openDayTeam = null; U.detailOpen = false; render();
   }
   else if (el.id === "dues-month" && el.value) { U.month = el.value; U.showUnpaid = false; render(); }
+  else if (el.getAttribute && el.getAttribute("data-pos-id")) {
+    var pid = Number(el.getAttribute("data-pos-id")), code = el.value, pm = memberById(pid), tm = U.tacticsTeam;
+    mutate(function () {
+      var t = S.tactics.find(function (x) { return x.memberId === pid; });
+      if (!t && code) { var c = S.tactics.filter(function (x) { return x.team === tm; }).length, sl = tacticSlot(tm, c);
+        t = { memberId: pid, team: tm, x: sl.x, y: sl.y }; S.tactics.push(t); } // 작전판에 없으면 올려요
+      if (t) { if (code) t.pos = code; else delete t.pos; }
+      arrangeByPosition(tm);
+    }, pm ? pm.name + (code ? " 포지션을 " + code + "(으)로 정했어요." : " 포지션을 지웠어요.") : "");
+  }
   else if (el.id === "ledger-month" && el.value) { U.month = el.value; render(); }
   else if (el.getAttribute && el.getAttribute("data-change") === "match-team") {
     var side = el.getAttribute("data-side"), team = el.value;
