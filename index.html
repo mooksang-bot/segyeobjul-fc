@@ -654,9 +654,10 @@ function rosterHtml() {
       }).join("") + "</ol></div>";
   }
   h += '<div class="green-card total-row" aria-label="전체 회원 ' + S.members.length + '명"><div>' +
-    '<p class="bold lime" style="margin:0">전체 회원 수</p>' +
-    '<p class="small" style="margin:0;font-weight:600;color:rgba(255,255,255,.88)">12월 팀 배정 ' + assigned + "명" +
-    TEAMS.map(function (t) { return " · " + t + "팀 " + decemberTeam(t).members.length + "명"; }).join("") + "</p></div>" +
+    '<p class="bold lime" style="margin:0;font-size:24.7px">전체 회원 수</p>' +
+    '<p class="small" style="margin:0;font-weight:600;color:rgba(255,255,255,.88)">12월 팀 배정 ' + assigned + "명</p>" +
+    '<p style="margin:0;font-size:21px;font-weight:700;color:rgba(255,255,255,.92)">' +
+    TEAMS.map(function (t) { return '<span style="white-space:nowrap">' + t + "팀 " + decemberTeam(t).members.length + "명</span>"; }).join(" · ") + "</p></div>" +
     '<p class="score total-num" style="margin:0">' + S.members.length + "<span>명</span></p></div>";
   h += '<h2 class="sec score" style="margin-top:14px">12월 팀 배정</h2>' +
     '<p class="dim small bold" style="margin:4px 0 0">팀을 누르면 소속 회원 명단이 번호 순으로 보여요.</p>';
