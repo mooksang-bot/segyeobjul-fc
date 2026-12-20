@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-9" />
+<meta name="app-version" content="2026-12-21-11" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -615,7 +615,7 @@ function loadRemote(fromButton) {
   }).then(function (data) {
     if (!data || !Array.isArray(data.members)) throw new Error("bad data");
     S = data; ensureShape(); render();
-    setSync("최신 내용이에요 · " + nowTime());
+    setSync("최신 내용 · " + nowTime());
     if (fromButton) notice("최신 내용을 불러왔어요. 다른 분이 입력한 내용도 함께 보여요.");
   }).catch(function () {
     ensureShape(); render();
@@ -645,7 +645,7 @@ function topOf(map) {
 function mvpHtml() {
   var today = todayStr(), goals = {};
   Object.keys(S.daily[today] || {}).forEach(function (id) { goals[id] = dailyScore(today, id).goal; });
-  var mvp = topOf(S.votes[today] || {}), scorer = topOf(goals);
+  var mvp = topOf(voteCounts()), scorer = topOf(goals);
   function line(label, r, unit, empty) {
     return '<p class="t">' + label + "</p>" + (r.names.length
       ? '<p class="n">' + r.names.map(esc).join(", ") + " · " + r.top + unit + "</p>"
@@ -672,6 +672,7 @@ function pingPresence(gone) {
 }
 function refreshOnline() {
   if (document.visibilityState !== "visible" || !myId()) return;
+  loadVotes().then(function (v) { if (!busyEditing()) render(); }).catch(function () {});
   pingPresence(false).then(function () {
     return fetch(PRESENCE_URL, { cache: "no-store", headers: { "X-Mantle-Key": STORE_KEY } });
   }).then(function (r) { return r.json(); }).then(function (p) {
@@ -697,13 +698,31 @@ function onlineHtml() {
   }
   return h;
 }
-function myVoteKey() { return "segyeobjul-fc-vote-" + todayStr(); }
-function myVote() { try { return Number(localStorage.getItem(myVoteKey())) || null; } catch (e) { return null; } }
+/* ---------- MVP 투표: 회원 한 명당 하루 한 표 ----------
+   표는 날짜별 votes-YYYY-MM-DD 칸에 {투표한 회원 번호: 받은 회원 번호} 로 PATCH 저장해요.
+   회원 번호가 열쇠라서 같은 회원은 기기를 바꿔도 두 번 투표할 수 없고, 서로 덮어쓰지도 않아요. */
+var voteBy = {}, voteDate = "";
+function votesUrl() { return STORE_URL.replace(/\/state$/, "/votes-" + todayStr()); }
+function loadVotes() {
+  return fetch(votesUrl(), { cache: "no-store", headers: { "X-Mantle-Key": STORE_KEY } }).then(function (r) {
+    if (r.status === 404) return {};
+    if (!r.ok) throw new Error("votes " + r.status);
+    return r.json();
+  }).then(function (v) { voteBy = v || {}; voteDate = todayStr(); return voteBy; });
+}
+function voteCounts() {
+  // 예전 방식(기기별)으로 오늘 들어온 표도 함께 셉니다
+  var c = Object.assign({}, S.votes[todayStr()] || {});
+  if (voteDate === todayStr()) Object.keys(voteBy).forEach(function (k) { var t = voteBy[k]; c[t] = (c[t] || 0) + 1; });
+  return c;
+}
+function myVote() { return voteDate === todayStr() ? Number(voteBy[myId()]) || null : null; }
 function voteHtml() {
-  var votes = S.votes[todayStr()] || {}, mine = myVote();
+  var votes = voteCounts(), mine = myVote();
   var h = '<div class="card mt"><h3 class="sec">MVP 투표하기</h3>' +
     '<p class="dim small bold" style="margin:6px 0 0">' + fmtDate(todayStr()) + " · 이름을 누르면 1표가 들어가요. " +
-    "한 기기에서 한 사람에게만 투표돼요. 다른 이름을 누르면 표가 옮겨가고, 같은 이름을 다시 누르면 취소돼요.</p>";
+    "회원 한 명당 하루 한 번만 투표할 수 있고, 투표한 뒤에는 바꿀 수 없어요.</p>" +
+    (mine ? '<p class="bold" style="margin:8px 0 0;color:var(--accent)">✓ 오늘 투표를 마쳤어요.</p>' : "");
   S.december.teams.forEach(function (t) {
     if (!t.members.length) return;
     var list = t.members.map(function (dm) { var m = memberById(dm.id); return { id: dm.id, name: m ? m.name : dm.name }; })
@@ -712,7 +731,7 @@ function voteHtml() {
       '<ul class="chips" style="flex-direction:column;align-items:flex-start">' + list.map(function (m, i) {
         var on = mine === m.id;
         return '<li><button type="button" class="chip' + (on ? " sel" : "") + '" data-act="vote" data-id="' + m.id +
-          '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + '<span class="num">' + (i + 1) + ".</span> " + esc(m.name) +
+          '" aria-pressed="' + on + '"' + (mine && !on ? " disabled" : "") + '>' + (on ? "✓ " : "") + '<span class="num">' + (i + 1) + ".</span> " + esc(m.name) +
           ' <span class="dim" style="font-weight:900">' + (votes[m.id] || 0) + "표</span></button></li>";
       }).join("") + "</ul>";
   });
@@ -842,8 +861,6 @@ function rosterHtml() {
         (m.number == null ? "–" : m.number) + "번</span> " + esc(m.name) + "</button></li>";
     }).join("") + "</ul></div>";
   }
-  h += '<p class="foot-help">다른 분이 입력한 내용은 30초 안에 자동으로 보여요.<br>' +
-    "홈 화면에 추가하면 앱처럼 열 수 있어요. 아이폰은 공유 → 홈 화면에 추가, 삼성폰은 설치 안내를 눌러 주세요.</p>";
   return h;
 }
 
@@ -1589,6 +1606,7 @@ document.addEventListener("click", function (e) {
     // FC 명단: 누를 때마다 전체 명단 펼치기/접기, 경기 기록에서 넘어오면 펼친 상태로
     if (view === "roster") U.fcAllOpen = U.matchView === "roster" ? !U.fcAllOpen : true;
     U.matchView = view;
+    if (view === "vote") loadVotes().then(render).catch(function () {});
     if (U.matchView === "record") { U.recordStage = "list"; U.detailOpen = false; U.openDayTeam = null; }
     render(); scrollTop();
   }
@@ -1673,16 +1691,23 @@ document.addEventListener("click", function (e) {
   }
   else if (act === "online-open") { U.onlineOpen = !U.onlineOpen; render(); }
   else if (act === "vote" && m) {
-    var prev = myVote();
-    loadRemote(false).then(function () {
-      mutate(function () {
-        var v = S.votes[todayStr()] = S.votes[todayStr()] || {};
-        if (prev) v[prev] = Math.max(0, (v[prev] || 0) - 1);
-        if (prev !== id) v[id] = (v[id] || 0) + 1;
-      }, prev === id ? m.name + " 투표를 취소했어요." : m.name + "에게 투표했어요.");
-      try { if (prev === id) localStorage.removeItem(myVoteKey()); else localStorage.setItem(myVoteKey(), String(id)); } catch (e) {}
-      render();
-    });
+    var voter = myId();
+    if (!voter) { notice("이름으로 입장한 회원만 투표할 수 있어요."); return; }
+    // 저장 직전에 최신 표를 다시 확인해서, 다른 기기에서 이미 투표했으면 막아요
+    loadVotes().then(function () {
+      if (voteBy[voter]) {
+        var done = memberById(Number(voteBy[voter]));
+        notice("오늘은 이미 " + (done ? done.name + "에게 " : "") + "투표했어요. 투표는 하루 한 번만 할 수 있어요.");
+        render(); return;
+      }
+      var body = {}; body[voter] = id;
+      return fetch(votesUrl(), { method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-Mantle-Key": STORE_KEY }, body: JSON.stringify(body) })
+        .then(function (r) {
+          if (!r.ok) throw new Error("vote " + r.status);
+          voteBy[voter] = id; render(); notice(m.name + "에게 투표했어요.");
+        });
+    }).catch(function () { notice("투표를 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."); });
   }
   else if (act === "daily" && m) {
     var dk = btn.getAttribute("data-kind"), dd = Number(btn.getAttribute("data-delta"));
@@ -1980,7 +2005,7 @@ function autoRefresh() {
     if (!data || !Array.isArray(data.members) || busyEditing()) return;
     if (data.updatedAt === S.updatedAt) return;
     S = data; ensureShape(); render();
-    setSync("최신 내용이에요 · " + nowTime());
+    setSync("최신 내용 · " + nowTime());
   }).catch(function () { /* 인터넷이 잠깐 끊겨도 다음 확인 때 다시 받아요 */ });
 }
 setInterval(autoRefresh, 30000);
