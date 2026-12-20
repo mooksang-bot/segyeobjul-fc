@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-36" />
+<meta name="app-version" content="2026-12-21-37" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -705,6 +705,13 @@ function mvpHtml() {
 var PRESENCE_URL = STORE_URL.replace(/\/state$/, "/presence");
 var ONLINE_MS = 90000;
 var onlineIds = [];
+/* 작전판 수정 권한: 감독·코치는 모든 팀, 주장은 자기 팀만. 나머지 회원은 보기만 */
+function isCoach() { var me = memberById(myId()); return !!me && /감독|코치/.test(me.role || ""); }
+function teamCaptain(team) { return decemberTeam(team).members.find(function (x) { return x.isCaptain; }); }
+function canEditTactics(team) {
+  if (isCoach()) return true;
+  var c = teamCaptain(team); return !!c && c.id === myId();
+}
 function myId() { try { return Number(localStorage.getItem("segyeobjul-fc-me")) || null; } catch (e) { return null; } }
 function pingPresence(gone) {
   var id = myId(), body = {};
@@ -1238,7 +1245,7 @@ function tacticSlot(team, index) {
 function tacticsHtml() {
   var counts = { A: 0, B: 0, C: 0 }, placed = {};
   S.tactics.forEach(function (t) { counts[t.team]++; placed[t.memberId] = t; });
-  var team = U.tacticsTeam;
+  var team = U.tacticsTeam, edit = canEditTactics(team);
   var h = '<h2 class="sec score">축구 작전판</h2>' +
     '<p class="dim small bold" style="margin:4px 0 0;line-height:1.5">팀 박스를 고르고 아래 명단에서 이름을 누르면 작전판에 올라가요. 선수 말은 손가락으로 끌어서 옮길 수 있어요.</p>';
   h += '<div class="team-grid" role="group" aria-label="작전판에 추가할 팀 고르기">' + TEAMS.map(function (t) {
@@ -1250,6 +1257,19 @@ function tacticsHtml() {
       '<span class="score" style="display:block;font-size:31px;line-height:1.25">' + counts[t] + '<span style="font-size:21px">명</span></span>' +
       '<span class="dim" style="display:block;font-size:19.5px;font-weight:700">' + (on ? "추가 중" : "눌러서 고르기") + "</span></button>";
   }).join("") + "</div>";
+  h += '<section class="card mt" aria-label="주장"><h3 class="sec score" style="margin:0">주장</h3>' +
+    ["A", "B"].map(function (tm) {
+      var c = teamCaptain(tm);
+      if (!isCoach()) return '<p class="bold" style="margin:6px 0 0;font-size:20px">' + tm + "팀 주장 · " + (c ? esc(c.name) : "아직 없음") + "</p>";
+      return '<div class="field-row" style="margin-top:8px"><span class="bold" style="font-size:20px;min-width:5.5em">' + tm + '팀 주장</span>' +
+        '<select class="grow" data-captain-team="' + tm + '" aria-label="' + tm + '팀 주장 고르기"><option value="">주장 없음</option>' +
+        decemberTeam(tm).members.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); }).map(function (x) {
+          return '<option value="' + x.id + '"' + (c && c.id === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>";
+        }).join("") + "</select></div>";
+    }).join("") +
+    '<p class="small bold" style="margin:8px 0 0;color:' + (edit ? "var(--accent)" : "var(--danger)") + '">' +
+    (edit ? "✏️ " + team + "팀 작전판을 고칠 수 있어요." : "👀 " + team + "팀 작전판은 보기만 할 수 있어요. 수정은 " + team + "팀 주장과 감독·코치만 가능해요.") +
+    (isCoach() ? " 주장은 감독·코치가 정해요." : "") + "</p></section>";
 
   var curF = S.formations[team] || "";
   h += '<section class="card mt" aria-label="' + team + '팀 전술 정하기"><h3 class="sec score" style="margin:0">' + team + '팀 전술 정하기</h3>' +
@@ -1258,7 +1278,7 @@ function tacticsHtml() {
     '<div class="formation-grid" role="group" aria-label="전술 고르기">' + FORMATIONS.map(function (f) {
       var on = curF === f;
       return '<button type="button" class="' + (on ? "on" : "") + '" data-act="formation" data-team="' + team + '" data-f="' + f +
-        '" aria-pressed="' + on + '">' + f + "</button>";
+        '" aria-pressed="' + on + '"' + (edit ? "" : " disabled") + ">" + f + "</button>";
     }).join("") + "</div></section>";
   h += '<div class="pitch" id="pitch" aria-label="축구 작전판">' +
     '<div class="line outer"></div><div class="line half"></div><div class="line circle"></div><div class="line spot"></div>' +
@@ -1276,7 +1296,7 @@ function tacticsHtml() {
       '</span><span class="tname">' + esc(m.name) + "</span></button>";
   }).join("") + "</div>";
 
-  if (S.tactics.length > 0) {
+  if (S.tactics.length > 0 && isCoach()) {
     h += '<div class="mt" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap">';
     if (U.confirmClearTactics) {
       h += '<span class="bold">작전판을 모두 비울까요?</span>' +
@@ -1293,10 +1313,10 @@ function tacticsHtml() {
     '<p class="dim small bold" style="margin:4px 0 0">이름을 누르면 <span class="badge score" style="background:' +
     ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[team]) + ';font-size:19.5px;padding:1px 8px">' + team +
     "팀</span>으로 작전판에 올라가요.</p>" +
-    '<form id="tactics-add-form" class="mt"><div class="field-row">' +
+    (edit ? '<form id="tactics-add-form" class="mt"><div class="field-row">' +
     '<input class="grow" type="text" id="tactics-new-name" aria-label="새 선수 이름" placeholder="새 이름 입력 (예: 홍길동)">' +
     '<button type="submit" class="accent-btn" style="flex-shrink:0">명단에 추가</button></div>' +
-    '<p class="err" id="tactics-add-err" role="alert" hidden></p></form>';
+    '<p class="err" id="tactics-add-err" role="alert" hidden></p></form>' : "");
   // 고른 팀(12월 팀 배정)의 명단만 가나다 순으로 보여요
   var teamIds = {};
   decemberTeam(team).members.forEach(function (dm) { teamIds[dm.id] = true; });
@@ -1305,7 +1325,7 @@ function tacticsHtml() {
   if (roster.length === 0) h += '<p class="dim bold center mt">' + team + '팀 명단이 아직 없어요.</p>';
   else h += '<ul class="roster-grid" aria-label="' + team + '팀 명단">' + roster.map(function (m) {
     var p = placed[m.id];
-    return '<li><button type="button" class="' + (p ? "placed" : "") + '" ' + (p ? "disabled " : "") +
+    return '<li><button type="button" class="' + (p ? "placed" : "") + '" ' + (p || !edit ? "disabled " : "") +
       'data-act="tactics-add" data-id="' + m.id + '" aria-label="' + (p
         ? esc(m.name) + " 선수는 이미 " + p.team + "팀으로 작전판에 있어요"
         : esc(m.name) + " 선수를 " + team + "팀으로 작전판에 추가") + '">' +
@@ -1325,7 +1345,7 @@ function tacticsHtml() {
       '<ul class="pos-list">' + roster.map(function (m) {
         var p = placed[m.id], other = p && p.team !== team;
         return '<li><span class="pos-name">' + esc(m.name) + (other ? ' <span class="dim small">(' + p.team + "팀에 있음)</span>" : "") + "</span>" +
-          '<select data-pos-id="' + m.id + '" aria-label="' + esc(m.name) + ' 포지션"' + (other ? " disabled" : "") + ">" +
+          '<select data-pos-id="' + m.id + '" aria-label="' + esc(m.name) + ' 포지션"' + (other || !edit ? " disabled" : "") + ">" +
           posOpts(p && !other ? p.pos || "" : "") + "</select></li>";
       }).join("") + "</ul></section>";
   }
@@ -1378,6 +1398,8 @@ function bindTacticsDrag() {
   if (!pitch) return;
   pitch.querySelectorAll("[data-token]").forEach(function (el) {
     var memberId = Number(el.getAttribute("data-token"));
+    var tok = S.tactics.find(function (x) { return x.memberId === memberId; });
+    if (!tok || !canEditTactics(tok.team)) return; // 보기만 하는 회원은 끌기·점수 창 없음
     var drag = null;
     el.addEventListener("pointerdown", function (e) {
       el.setPointerCapture(e.pointerId);
@@ -1773,6 +1795,13 @@ document.addEventListener("click", function (e) {
   if (!btn) return;
   var act = btn.getAttribute("data-act"), id = Number(btn.getAttribute("data-id")), team = btn.getAttribute("data-team");
   var m = id ? memberById(id) : null;
+  var tGuard = { formation: team, "tactics-add": U.tacticsTeam, "tactics-move": "token", "tactics-remove": "token",
+    "draft-save": "token", "tactics-clear-ask": "coach", "tactics-clear": "coach" }[act];
+  if (tGuard) {
+    var tk = S.tactics.find(function (x) { return x.memberId === (id || U.tacticsSelectedId); });
+    var ok = tGuard === "coach" ? isCoach() : canEditTactics(tGuard === "token" ? (tk ? tk.team : "") : tGuard);
+    if (!ok) { notice("작전판은 주장과 감독·코치만 고칠 수 있어요."); return; }
+  }
 
   if (act === "tab") { U.tab = btn.getAttribute("data-tab"); render(); scrollTop(); }
   else if (act === "match-view") {
@@ -2048,8 +2077,16 @@ document.addEventListener("change", function (e) {
     U.date = el.value; U.openDayTeam = null; U.detailOpen = false; render();
   }
   else if (el.id === "dues-month" && el.value) { U.month = el.value; U.showUnpaid = false; render(); }
+  else if (el.getAttribute && el.getAttribute("data-captain-team")) {
+    var ct = el.getAttribute("data-captain-team"), cid = Number(el.value);
+    if (!isCoach()) { render(); return; }
+    mutate(function () {
+      decemberTeam(ct).members.forEach(function (x) { x.isCaptain = x.id === cid; });
+    }, ct + "팀 주장을 " + (cid ? (decemberTeam(ct).members.find(function (x) { return x.id === cid; }) || {}).name + "(으)로 정했어요." : "비웠어요."));
+  }
   else if (el.getAttribute && el.getAttribute("data-pos-id")) {
     var pid = Number(el.getAttribute("data-pos-id")), code = el.value, pm = memberById(pid), tm = U.tacticsTeam;
+    if (!canEditTactics(tm)) { notice("작전판은 주장과 감독·코치만 고칠 수 있어요."); render(); return; }
     mutate(function () {
       var t = S.tactics.find(function (x) { return x.memberId === pid; });
       if (!t && code) { var c = S.tactics.filter(function (x) { return x.team === tm; }).length, sl = tacticSlot(tm, c);
@@ -2099,6 +2136,7 @@ document.addEventListener("submit", function (e) {
     }, name + " 선수를 " + team + "팀에 넣었어요.");
   }
   else if (form.id === "tactics-add-form") {
+    if (!canEditTactics(U.tacticsTeam)) { notice("작전판은 주장과 감독·코치만 고칠 수 있어요."); return; }
     var tname = val("tactics-new-name").trim();
     if (!tname) { showErr("tactics-add-err", "이름을 입력해 주세요."); return; }
     var counts = { A: 0, B: 0, C: 0 };
