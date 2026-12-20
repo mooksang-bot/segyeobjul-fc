@@ -68,7 +68,7 @@ nav button.on{background:var(--surface-alt);color:var(--accent);text-decoration:
 .hero{margin:0 0 8px;border-radius:24px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.18);border:1px solid var(--border)}
 .hero img{display:block;width:100%;height:120px;object-fit:cover;object-position:50% 35%}
 @media (min-width:640px){.hero img{height:auto;aspect-ratio:16/9.1}}
-.toggle{position:sticky;top:0;z-index:15;background:var(--bg);padding:2px 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toggle{position:sticky;top:0;z-index:15;background:var(--bg);padding:2px 0 8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .toggle button{min-height:52px;border-radius:16px;border:1px solid var(--border);background:var(--surface);
   color:var(--dim);font-size:19px;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:6px 4px;line-height:1.2}
 .toggle button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -509,6 +509,7 @@ function ensureShape() {
   if (!S.days || typeof S.days !== "object") S.days = {};
   if (!Array.isArray(S.tactics)) S.tactics = [];
   if (!S.daily || typeof S.daily !== "object") S.daily = {};
+  if (!S.votes || typeof S.votes !== "object") S.votes = {};
   Object.keys(S.days).forEach(function (d) {
     var day = S.days[d];
     if (!Array.isArray(day.assignments)) day.assignments = [];
@@ -616,20 +617,51 @@ function dailyScore(date, id) {
   var d = (S.daily[date] || {})[id] || {};
   return { goal: d.goal || 0, assist: d.assist || 0, defense: d.defense || 0, play: d.play || 0 };
 }
-// 오늘의 MVP: 오늘 골이 가장 많은 회원 (같으면 골+어시+수비+활약도 합계로, 그래도 같으면 함께 표시)
-function mvpHtml() {
-  var day = S.daily[todayStr()] || {}, best = [], bg = 0, bt = 0;
-  Object.keys(day).forEach(function (id) {
-    var sc = dailyScore(todayStr(), id), m = memberById(Number(id));
-    var tot = sc.goal + sc.assist + sc.defense + sc.play;
-    if (!m || sc.goal === 0) return;
-    if (sc.goal > bg || (sc.goal === bg && tot > bt)) { best = [m.name]; bg = sc.goal; bt = tot; }
-    else if (sc.goal === bg && tot === bt) best.push(m.name);
+// 1위 찾기: 점수가 가장 높은 회원들 (같으면 함께)
+function topOf(map) {
+  var best = [], top = 0;
+  Object.keys(map).forEach(function (id) {
+    var m = memberById(Number(id)), v = map[id];
+    if (!m || v <= 0) return;
+    if (v > top) { best = [m.name]; top = v; } else if (v === top) best.push(m.name);
   });
+  return { names: best, top: top };
+}
+// 오늘의 MVP = 투표 1위, 최고 득점상 = 오늘 골 1위
+function mvpHtml() {
+  var today = todayStr(), goals = {};
+  Object.keys(S.daily[today] || {}).forEach(function (id) { goals[id] = dailyScore(today, id).goal; });
+  var mvp = topOf(S.votes[today] || {}), scorer = topOf(goals);
+  function line(label, r, unit, empty) {
+    return '<p class="t">' + label + "</p>" + (r.names.length
+      ? '<p class="n">' + r.names.map(esc).join(", ") + " · " + r.top + unit + "</p>"
+      : '<p class="n" style="font-size:19px">' + empty + "</p>");
+  }
   return '<div class="mvp" role="status"><span class="cup" aria-hidden="true">🏆</span><div>' +
-    '<p class="t">오늘의 경기 최고의 MVP · 최고 득점상</p>' +
-    (best.length ? '<p class="n">' + best.map(esc).join(", ") + " · " + bg + "골</p>"
-      : '<p class="n" style="font-size:19px">아직 골 기록이 없어요</p>') + "</div></div>";
+    line("오늘의 경기 최고의 MVP", mvp, "표", "아직 투표가 없어요") +
+    '<div style="height:6px"></div>' +
+    line("최고 득점상", scorer, "골", "아직 골 기록이 없어요") + "</div></div>";
+}
+function myVoteKey() { return "segyeobjul-fc-vote-" + todayStr(); }
+function myVote() { try { return Number(localStorage.getItem(myVoteKey())) || null; } catch (e) { return null; } }
+function voteHtml() {
+  var votes = S.votes[todayStr()] || {}, mine = myVote();
+  var h = '<div class="card mt"><h3 class="sec">MVP 투표하기</h3>' +
+    '<p class="dim small bold" style="margin:6px 0 0">' + fmtDate(todayStr()) + " · 이름을 누르면 1표가 들어가요. " +
+    "한 기기에서 한 사람에게만 투표돼요. 다른 이름을 누르면 표가 옮겨가고, 같은 이름을 다시 누르면 취소돼요.</p>";
+  S.december.teams.forEach(function (t) {
+    if (!t.members.length) return;
+    var list = t.members.map(function (dm) { var m = memberById(dm.id); return { id: dm.id, name: m ? m.name : dm.name }; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
+    h += '<p class="mt-lg" style="margin-bottom:0">' + badge(t.team) + "</p>" +
+      '<ul class="chips" style="flex-direction:column;align-items:flex-start">' + list.map(function (m, i) {
+        var on = mine === m.id;
+        return '<li><button type="button" class="chip' + (on ? " sel" : "") + '" data-act="vote" data-id="' + m.id +
+          '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + '<span class="num">' + (i + 1) + ".</span> " + esc(m.name) +
+          ' <span class="dim" style="font-weight:900">' + (votes[m.id] || 0) + "표</span></button></li>";
+      }).join("") + "</ul>";
+  });
+  return h + "</div>";
 }
 function numBadge(m) { return '<span class="num-badge">' + (m.number == null ? "–" : m.number) + "</span>"; }
 function moveBox(name, currentTeam, act, id, extraBtns) {
@@ -665,7 +697,7 @@ function heroHtml() {
 }
 function matchToggleHtml() {
   return '<div class="toggle" role="group" aria-label="경기 화면 고르기">' +
-    [["roster", "FC 명단"], ["record", "경기 기록 보기"]].map(function (x) {
+    [["roster", "FC 명단"], ["record", "경기 기록 보기"], ["vote", "MVP 투표하기"]].map(function (x) {
       return '<button type="button" data-act="match-view" data-view="' + x[0] + '" aria-pressed="' +
         (U.matchView === x[0]) + '" class="' + (U.matchView === x[0] ? "on" : "") + '">' + x[1] + "</button>";
     }).join("") + "</div>";
@@ -996,6 +1028,7 @@ function recordDetailHtml() {
 }
 function matchHtml() {
   if (U.matchView === "roster") return rosterHtml();
+  if (U.matchView === "vote") return heroHtml() + matchToggleHtml() + mvpHtml() + voteHtml();
   if (U.recordStage === "december") return matchToggleHtml() + decemberResultHtml();
   if (U.recordStage === "detail") return recordDetailHtml();
   return recordListHtml();
@@ -1581,6 +1614,18 @@ document.addEventListener("click", function (e) {
       match.goals = match.goals.filter(function (g) { return g.id !== id; });
       recalcScore(match);
     }, goal ? goal.memberName + " 골 기록을 취소했어요." : "");
+  }
+  else if (act === "vote" && m) {
+    var prev = myVote();
+    loadRemote(false).then(function () {
+      mutate(function () {
+        var v = S.votes[todayStr()] = S.votes[todayStr()] || {};
+        if (prev) v[prev] = Math.max(0, (v[prev] || 0) - 1);
+        if (prev !== id) v[id] = (v[id] || 0) + 1;
+      }, prev === id ? m.name + " 투표를 취소했어요." : m.name + "에게 투표했어요.");
+      try { if (prev === id) localStorage.removeItem(myVoteKey()); else localStorage.setItem(myVoteKey(), String(id)); } catch (e) {}
+      render();
+    });
   }
   else if (act === "daily" && m) {
     var dk = btn.getAttribute("data-kind"), dd = Number(btn.getAttribute("data-delta"));
