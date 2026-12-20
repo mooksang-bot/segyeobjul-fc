@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-30" />
+<meta name="app-version" content="2026-12-21-31" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -741,7 +741,8 @@ function loadVotes() {
   }).then(function (v) {
     var pre = todayStr() + "|";
     voteBy = {};
-    Object.keys(v || {}).forEach(function (k) { if (k.indexOf(pre) === 0) voteBy[k.slice(pre.length)] = v[k]; });
+    // 값이 0 이면 취소한 표예요
+    Object.keys(v || {}).forEach(function (k) { if (k.indexOf(pre) === 0 && Number(v[k])) voteBy[k.slice(pre.length)] = v[k]; });
     voteDate = todayStr(); return voteBy;
   });
 }
@@ -755,8 +756,8 @@ function voteHtml() {
   var votes = voteCounts(), mine = myVote();
   var h = '<div class="card mt"><h3 class="sec">MVP 투표하기</h3>' +
     '<p class="dim small bold" style="margin:6px 0 0">' + fmtDate(todayStr()) + " · 이름을 누르면 1표가 들어가요. " +
-    "회원 한 명당 하루 한 번만 투표할 수 있고, 투표한 뒤에는 바꿀 수 없어요.</p>" +
-    (mine ? '<p class="bold" style="margin:8px 0 0;color:var(--accent)">✓ 오늘 투표를 마쳤어요.</p>' : "");
+    "회원 한 명당 하루 한 표예요. 내가 고른 이름을 다시 누르면 취소되고, 취소한 뒤 다시 고를 수 있어요.</p>" +
+    (mine ? '<p class="bold" style="margin:8px 0 0;color:var(--accent)">✓ 오늘 투표를 마쳤어요. 고른 이름을 다시 누르면 취소돼요.</p>' : "");
   S.december.teams.forEach(function (t) {
     if (!t.members.length) return;
     var list = t.members.map(function (dm) { var m = memberById(dm.id); return { id: dm.id, name: m ? m.name : dm.name }; })
@@ -1754,9 +1755,19 @@ document.addEventListener("click", function (e) {
     if (!voter) { notice("이름으로 입장한 회원만 투표할 수 있어요."); return; }
     // 저장 직전에 최신 표를 다시 확인해서, 다른 기기에서 이미 투표했으면 막아요
     loadVotes().then(function () {
+      if (Number(voteBy[voter]) === id) {
+        // 내가 고른 이름을 다시 누르면 투표 취소
+        var off = {}; off[todayStr() + "|" + voter] = 0;
+        return fetch(votesUrl(), { method: "PATCH",
+          headers: { "Content-Type": "application/json", "X-Mantle-Key": STORE_KEY }, body: JSON.stringify(off) })
+          .then(function (r) {
+            if (!r.ok) throw new Error("vote " + r.status);
+            delete voteBy[voter]; render(); notice(m.name + " 투표를 취소했어요. 다시 고를 수 있어요.");
+          });
+      }
       if (voteBy[voter]) {
         var done = memberById(Number(voteBy[voter]));
-        notice("오늘은 이미 " + (done ? done.name + "에게 " : "") + "투표했어요. 투표는 하루 한 번만 할 수 있어요.");
+        notice("오늘은 이미 " + (done ? done.name + "에게 " : "") + "투표했어요. 바꾸려면 그 이름을 다시 눌러 취소해 주세요.");
         render(); return;
       }
       var body = {}; body[todayStr() + "|" + voter] = id;
