@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-27" />
+<meta name="app-version" content="2026-12-21-28" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -277,6 +277,19 @@ label .lab{display:block;margin-bottom:4px;font-size:19.5px;font-weight:700;colo
 .gate-box form{margin-top:22px;display:grid;gap:10px}
 .gate-box input{width:100%;border-radius:16px;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);
   color:#fff;padding:14px;text-align:center;font-size:26px;font-weight:900;letter-spacing:.35em}
+/* 이름을 입력하면 입력칸에 네온 빛이 들어오고 테두리를 따라 축구공이 굴러가요 */
+.pw-wrap{position:relative}
+.pw-wrap.typing input{border-color:#c8f169;box-shadow:0 0 6px #c8f169,0 0 16px #9dff3a,0 0 32px rgba(157,255,58,.55),inset 0 0 10px rgba(200,241,105,.35);
+  animation:neon 1.6s ease-in-out infinite alternate}
+@keyframes neon{from{box-shadow:0 0 4px #c8f169,0 0 10px #9dff3a,0 0 20px rgba(157,255,58,.4),inset 0 0 6px rgba(200,241,105,.25)}
+  to{box-shadow:0 0 8px #e6ff9a,0 0 22px #9dff3a,0 0 44px rgba(157,255,58,.7),inset 0 0 14px rgba(200,241,105,.45)}}
+.pw-ball{position:absolute;left:-11px;top:-11px;width:22px;height:22px;font-size:20px;line-height:22px;display:none;pointer-events:none}
+.pw-ball span{display:block;animation:spin .7s linear infinite}
+.pw-wrap.typing .pw-ball{display:block;animation:roll 6s linear infinite}
+@keyframes roll{0%{left:-11px;top:-11px}40%{left:calc(100% - 11px);top:-11px}50%{left:calc(100% - 11px);top:calc(100% - 11px)}
+  90%{left:-11px;top:calc(100% - 11px)}100%{left:-11px;top:-11px}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pw-wrap.typing .pw-ball,.pw-ball span,.pw-wrap.typing input{animation:none}}
 .gate-box input::placeholder{color:rgba(255,255,255,.65);letter-spacing:.1em;font-size:19px}
 .gate-box .enter{border:0;border-radius:16px;background:#c8f169;color:#04331f;padding:15px;font-size:21px;font-weight:900}
 .gate-err{margin:0;font-size:17px;font-weight:800;color:#ffd9d4;min-height:26px}
@@ -343,7 +356,10 @@ label .lab{font-size:21.5px;color:var(--text)}
     <button type="button" id="gate-song-btn" class="song-btn gate-song" aria-pressed="false" aria-label="로고송 켜기">🔈<span>로고송</span></button>
     <form id="gate-form">
       <label class="sr-only" for="gate-pw">회원 이름으로 입장</label>
-      <input id="gate-pw" type="text" autocomplete="name" enterkeyhint="go" placeholder="내 이름 입력하기" />
+      <div class="pw-wrap" id="pw-wrap">
+        <input id="gate-pw" type="text" autocomplete="name" enterkeyhint="go" placeholder="내 이름 입력하기" />
+        <span class="pw-ball" aria-hidden="true"><span>⚽</span></span>
+      </div>
       <p class="gate-err" id="gate-err" role="alert"></p>
       <button class="enter" type="submit">입장하기</button>
     </form>
@@ -1986,6 +2002,9 @@ if (!enteredBefore()) {
   gate.hidden = false;
   setTimeout(function () { document.getElementById("gate-pw").focus(); }, 60);
 }
+document.getElementById("gate-pw").addEventListener("input", function () {
+  document.getElementById("pw-wrap").classList.toggle("typing", this.value.trim() !== "");
+});
 document.getElementById("gate-form").addEventListener("submit", function (e) {
   e.preventDefault();
   var pw = document.getElementById("gate-pw").value.replace(/\s/g, "");
@@ -1999,6 +2018,7 @@ document.getElementById("gate-form").addEventListener("submit", function (e) {
   } else {
     document.getElementById("gate-err").textContent = "FC 명단에 없는 이름이에요. 다시 입력해 주세요.";
     document.getElementById("gate-pw").value = "";
+    document.getElementById("pw-wrap").classList.remove("typing");
     document.getElementById("gate-pw").focus();
   }
 });
