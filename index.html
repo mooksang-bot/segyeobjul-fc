@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-28" />
+<meta name="app-version" content="2026-12-21-29" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -1217,7 +1217,7 @@ function tacticsHtml() {
   }
 
   h += '<section class="card mt" aria-label="명단 추가"><div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px">' +
-    '<h3 class="sec score">명단 추가</h3><span class="dim bold">전체 ' + S.members.length + '명</span></div>' +
+    '<h3 class="sec score">' + team + '팀 명단</h3><span class="dim bold">' + decemberTeam(team).members.length + '명</span></div>' +
     '<p class="dim small bold" style="margin:4px 0 0">이름을 누르면 <span class="badge score" style="background:' +
     ({ A: "#a3e635;color:#1a2e05", B: "#f97316", C: "#2563eb" }[team]) + ';font-size:19.5px;padding:1px 8px">' + team +
     "팀</span>으로 작전판에 올라가요.</p>" +
@@ -1225,9 +1225,13 @@ function tacticsHtml() {
     '<input class="grow" type="text" id="tactics-new-name" aria-label="새 선수 이름" placeholder="새 이름 입력 (예: 홍길동)">' +
     '<button type="submit" class="accent-btn" style="flex-shrink:0">명단에 추가</button></div>' +
     '<p class="err" id="tactics-add-err" role="alert" hidden></p></form>';
-  var roster = sortMembers(S.members);
-  if (roster.length === 0) h += '<p class="dim bold center mt">아직 명단이 없어요. 위에서 새 이름을 추가해 보세요.</p>';
-  else h += '<ul class="roster-grid" aria-label="전체 명단">' + roster.map(function (m) {
+  // 고른 팀(12월 팀 배정)의 명단만 가나다 순으로 보여요
+  var teamIds = {};
+  decemberTeam(team).members.forEach(function (dm) { teamIds[dm.id] = true; });
+  var roster = S.members.filter(function (m) { return teamIds[m.id]; })
+    .sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
+  if (roster.length === 0) h += '<p class="dim bold center mt">' + team + '팀 명단이 아직 없어요.</p>';
+  else h += '<ul class="roster-grid" aria-label="' + team + '팀 명단">' + roster.map(function (m) {
     var p = placed[m.id];
     return '<li><button type="button" class="' + (p ? "placed" : "") + '" ' + (p ? "disabled " : "") +
       'data-act="tactics-add" data-id="' + m.id + '" aria-label="' + (p
