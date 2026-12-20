@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-7" />
+<meta name="app-version" content="2026-12-21-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -647,8 +647,8 @@ function mvpHtml() {
   }
   return '<div class="mvp" role="status"><span class="cup" aria-hidden="true">🏆</span><div>' +
     line("오늘의 경기 최고의 MVP", mvp, "표", "아직 투표가 없어요") +
-    '<div style="height:6px"></div>' +
-    line("최고 득점상", scorer, "골", "아직 골 기록이 없어요") + "</div></div>";
+    // 최고 득점상은 오늘 골 기록이 생겼을 때만 보여요
+    (scorer.names.length ? '<div style="height:6px"></div>' + line("최고 득점상", scorer, "골", "") : "") + "</div></div>";
 }
 /* ---------- 실제 접속중 ----------
    입장한 회원은 화면을 보는 동안 30초마다 "접속중" 표시를 공유 저장소의 presence 칸에 남겨요.
