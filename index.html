@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-13" />
+<meta name="app-version" content="2026-12-21-14" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -872,13 +872,22 @@ function decemberResultHtml() {
     (d.winner ? d.winner + "팀 승리" : "무승부") + '</h2></div><div style="text-align:right">' +
     '<p class="score" style="margin:0;font-size:21px;white-space:nowrap">' + d.homeTeam + "팀 " + d.home + " : " + d.away + " " + d.awayTeam + '팀</p>' +
     '<p class="lime" style="margin:0;font-weight:900">' + (d.winner ? "승점 3점 · " : "") + "1~" + d.q.length + "쿼터 합계</p></div></div>";
+  // "박인찬 1 · 김영기 2" 를 득점 아래 한 줄에 한 명씩 "김영기 2골" 로, 이름은 가나다 순
+  function scorerLines(text) {
+    if (!text) return "";
+    var list = String(text).split("·").map(function (x) { return x.trim(); }).filter(Boolean)
+      .map(function (x) { return x.replace(/^(.+?)\s+(\d+)$/, "$1 $2골"); })
+      .sort(function (a, b) { return a.localeCompare(b, "ko"); });
+    return '<span style="display:block">득점</span>' +
+      list.map(function (x) { return '<span style="display:block">' + esc(x) + "</span>"; }).join("");
+  }
   h += '<ul class="quarter-list">' + d.q.map(function (q) {
     var result = q.homeScore === q.awayScore ? "무승부" :
       (q.homeScore > q.awayScore ? q.homeTeam : q.awayTeam) + "팀 승";
     return "<li><span class=\"q-badge\">" + q.quarterNo + 'Q</span><span><span class="q-score score">' +
       q.homeTeam + "팀 " + q.homeScore + " : " + q.awayScore + " " + q.awayTeam + '팀</span>' +
       '<span class="q-result">' + result + '</span></span><span class="q-scorers">' +
-      (q.scorers ? "득점 " + esc(q.scorers) : "") + "</span></li>";
+      scorerLines(q.scorers) + "</span></li>";
   }).join("") + "</ul>";
 
   var groups = [];
