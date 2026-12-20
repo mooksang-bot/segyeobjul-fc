@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-15" />
+<meta name="app-version" content="2026-12-21-16" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -339,7 +339,7 @@ label .lab{font-size:21.5px;color:var(--text)}
       <p class="gate-err" id="gate-err" role="alert"></p>
       <button class="enter" type="submit">입장하기</button>
     </form>
-    <p class="gate-help">FC 명단에 있는 내 이름을 넣으면 들어가요. 한 번 들어가면 이 기기에서는 다시 묻지 않아요.<br />
+    <p class="gate-help">FC 명단에 있는 내 이름을 넣으면 들어가요. 앱을 닫았다 다시 열면 이름을 다시 물어요.<br />
     홈 화면에 추가하면 앱처럼 열 수 있어요. 아이폰은 공유 → 홈 화면에 추가, 삼성폰은 설치 안내를 눌러 주세요.</p>
   </div>
 </div>
@@ -671,7 +671,7 @@ function pingPresence(gone) {
     headers: { "Content-Type": "application/json", "X-Mantle-Key": STORE_KEY }, body: JSON.stringify(body) });
 }
 function refreshOnline() {
-  if (document.visibilityState !== "visible" || !myId()) return;
+  if (document.visibilityState !== "visible" || !enteredBefore()) return;
   loadVotes().then(function (v) { if (!busyEditing()) render(); }).catch(function () {});
   pingPresence(false).then(function () {
     return fetch(PRESENCE_URL, { cache: "no-store", headers: { "X-Mantle-Key": STORE_KEY } });
@@ -699,16 +699,22 @@ function onlineHtml() {
   return h;
 }
 /* ---------- MVP 투표: 회원 한 명당 하루 한 표 ----------
-   표는 날짜별 votes-YYYY-MM-DD 칸에 {투표한 회원 번호: 받은 회원 번호} 로 PATCH 저장해요.
+   표는 mvp-votes 칸에 {"날짜|투표한 회원 번호": 받은 회원 번호} 로 PATCH 저장해요.
+   (mantledb 는 없는 칸에 PATCH 를 못 해서, 칸은 미리 만들어 두고 날짜는 열쇠에 넣어요.)
    회원 번호가 열쇠라서 같은 회원은 기기를 바꿔도 두 번 투표할 수 없고, 서로 덮어쓰지도 않아요. */
 var voteBy = {}, voteDate = "";
-function votesUrl() { return STORE_URL.replace(/\/state$/, "/votes-" + todayStr()); }
+function votesUrl() { return STORE_URL.replace(/\/state$/, "/mvp-votes"); }
 function loadVotes() {
   return fetch(votesUrl(), { cache: "no-store", headers: { "X-Mantle-Key": STORE_KEY } }).then(function (r) {
     if (r.status === 404) return {};
     if (!r.ok) throw new Error("votes " + r.status);
     return r.json();
-  }).then(function (v) { voteBy = v || {}; voteDate = todayStr(); return voteBy; });
+  }).then(function (v) {
+    var pre = todayStr() + "|";
+    voteBy = {};
+    Object.keys(v || {}).forEach(function (k) { if (k.indexOf(pre) === 0) voteBy[k.slice(pre.length)] = v[k]; });
+    voteDate = todayStr(); return voteBy;
+  });
 }
 function voteCounts() {
   var c = {};
@@ -1711,7 +1717,7 @@ document.addEventListener("click", function (e) {
         notice("오늘은 이미 " + (done ? done.name + "에게 " : "") + "투표했어요. 투표는 하루 한 번만 할 수 있어요.");
         render(); return;
       }
-      var body = {}; body[voter] = id;
+      var body = {}; body[todayStr() + "|" + voter] = id;
       return fetch(votesUrl(), { method: "PATCH",
         headers: { "Content-Type": "application/json", "X-Mantle-Key": STORE_KEY }, body: JSON.stringify(body) })
         .then(function (r) {
@@ -1959,12 +1965,12 @@ document.addEventListener("submit", function (e) {
 /* ---------- 비밀번호 입장 ---------- */
 // 접속중 표시를 위해 누가 들어왔는지(회원 번호)도 기억해요. 예전 방식으로 들어온 기기는 이름을 한 번 다시 물어요.
 function enteredBefore() {
-  try { return localStorage.getItem("segyeobjul-fc-entered") === "1" && !!myId(); }
+  try { return sessionStorage.getItem("segyeobjul-fc-entered") === "1" && !!myId(); }
   catch (err) { return false; }
 }
 function rememberEntered(memberId) {
   try {
-    localStorage.setItem("segyeobjul-fc-entered", "1");
+    sessionStorage.setItem("segyeobjul-fc-entered", "1");
     localStorage.setItem("segyeobjul-fc-me", String(memberId));
   } catch (err) { /* 기억이 안 되는 기기에서는 다음에 다시 물어요 */ }
 }
