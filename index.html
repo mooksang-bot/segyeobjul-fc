@@ -228,6 +228,14 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .extra-row button{border-radius:9px;background:var(--surface-alt);border:1px solid var(--border);padding:4px 12px;font-weight:900;min-height:44px;min-width:44px}
 .extra-row button:disabled{opacity:.4}
 .stat-cells{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.stat-cells.four{grid-template-columns:repeat(4,1fr);gap:5px}
+.stat-cells.four .stat-cell{padding:5px 3px}
+.stat-cells.four .btns button{min-height:44px;font-size:20px}
+.mvp{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 16px;border-radius:20px;
+  background:linear-gradient(135deg,#7a5a00,#c99a06 55%,#f3cf43);color:#1d1400;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.mvp .cup{font-size:44px;line-height:1}
+.mvp .t{margin:0;font-size:17px;font-weight:900}
+.mvp .n{margin:0;font-size:26px;font-weight:900;line-height:1.25}
 .stat-cell{border-radius:12px;background:var(--surface-alt);padding:6px;text-align:center}
 .stat-cell .t{font-size:16px;font-weight:700;color:var(--dim)}
 .stat-cell .t b{font-size:18px;color:var(--text)}
@@ -500,6 +508,7 @@ function ensureShape() {
   if (!Array.isArray(S.ledger)) S.ledger = [];
   if (!S.days || typeof S.days !== "object") S.days = {};
   if (!Array.isArray(S.tactics)) S.tactics = [];
+  if (!S.daily || typeof S.daily !== "object") S.daily = {};
   Object.keys(S.days).forEach(function (d) {
     var day = S.days[d];
     if (!Array.isArray(day.assignments)) day.assignments = [];
@@ -603,6 +612,25 @@ function mutate(fn, msg) { fn(); ensureShape(); render(); save(msg); }
 
 /* ---------- 공통 조각 ---------- */
 function badge(team) { return '<span class="badge badge-' + team + ' score">' + team + "팀</span>"; }
+function dailyScore(date, id) {
+  var d = (S.daily[date] || {})[id] || {};
+  return { goal: d.goal || 0, assist: d.assist || 0, defense: d.defense || 0, play: d.play || 0 };
+}
+// 오늘의 MVP: 오늘 골이 가장 많은 회원 (같으면 골+어시+수비+활약도 합계로, 그래도 같으면 함께 표시)
+function mvpHtml() {
+  var day = S.daily[todayStr()] || {}, best = [], bg = 0, bt = 0;
+  Object.keys(day).forEach(function (id) {
+    var sc = dailyScore(todayStr(), id), m = memberById(Number(id));
+    var tot = sc.goal + sc.assist + sc.defense + sc.play;
+    if (!m || sc.goal === 0) return;
+    if (sc.goal > bg || (sc.goal === bg && tot > bt)) { best = [m.name]; bg = sc.goal; bt = tot; }
+    else if (sc.goal === bg && tot === bt) best.push(m.name);
+  });
+  return '<div class="mvp" role="status"><span class="cup" aria-hidden="true">🏆</span><div>' +
+    '<p class="t">오늘의 경기 최고의 MVP · 최고 득점상</p>' +
+    (best.length ? '<p class="n">' + best.map(esc).join(", ") + " · " + bg + "골</p>"
+      : '<p class="n" style="font-size:19px">아직 골 기록이 없어요</p>') + "</div></div>";
+}
 function numBadge(m) { return '<span class="num-badge">' + (m.number == null ? "–" : m.number) + "</span>"; }
 function moveBox(name, currentTeam, act, id, extraBtns) {
   var targets = TEAMS.filter(function (t) { return t !== currentTeam; });
@@ -659,6 +687,7 @@ function rosterHtml() {
     '<p style="margin:0;font-size:21px;font-weight:700;color:rgba(255,255,255,.92)">' +
     TEAMS.map(function (t) { return '<span style="white-space:nowrap">' + t + "팀 " + decemberTeam(t).members.length + "명</span>"; }).join(" · ") + "</p></div>" +
     '<p class="score total-num" style="margin:0">' + S.members.length + "<span>명</span></p></div>";
+  h += mvpHtml();
   h += '<h2 class="sec score" style="margin-top:14px">12월 팀 배정</h2>' +
     '<p class="dim small bold" style="margin:4px 0 0">팀을 누르면 소속 회원 명단이 가나다 순으로 보여요.</p>';
   h += '<div class="team-grid">' + TEAMS.map(function (team) {
@@ -689,14 +718,23 @@ function rosterHtml() {
         (goals ? " · 12월 누적 " + goals.goals + "골" : ""), t2.team, "dec-move", selected.id);
     }
     if (roster.length === 0) h += '<p class="dim bold mt">아직 이 팀에 선수가 없어요.</p>';
-    else h += '<ul class="chips" style="flex-direction:column;align-items:flex-start">' + roster.map(function (m, i) {
-      var sel = m.id === U.decSelectedId;
-      return '<li><button type="button" class="chip' + (sel ? " sel" : (m.isCaptain ? " captain" : "")) +
+    else h += '<p class="dim small bold" style="margin:6px 0 0">' + fmtDate(todayStr()) + ' 기록 · + 를 누르면 점수가 올라가요.</p>' +
+      roster.map(function (m, i) {
+      var sel = m.id === U.decSelectedId, sc = dailyScore(todayStr(), m.id);
+      function cell(kind, label) {
+        return '<div class="stat-cell"><p class="t" style="margin:0">' + label + " <b>" + sc[kind] + '</b></p><div class="btns">' +
+          '<button type="button" class="minus" data-act="daily" data-kind="' + kind + '" data-delta="-1" data-id="' + m.id + '" ' +
+          (sc[kind] === 0 ? "disabled " : "") + 'aria-label="' + esc(m.name) + " " + label + ' 빼기">−</button>' +
+          '<button type="button" class="plus" data-act="daily" data-kind="' + kind + '" data-delta="1" data-id="' + m.id +
+          '" aria-label="' + esc(m.name) + " " + label + ' 주기">+</button></div></div>';
+      }
+      return '<div class="player-row"><button type="button" class="chip' + (sel ? " sel" : (m.isCaptain ? " captain" : "")) +
         '" data-act="dec-select" data-id="' + m.id + '" aria-pressed="' + sel + '" aria-label="' + esc(m.name) +
         ' 선수 다른 팀으로 이동하기 박스 ' + (sel ? "닫기" : "보기") + '">' + (sel ? "✓ " : "") +
-        '<span class="num">' + (i + 1) + ".</span> " + esc(m.name) +
-        (m.isCaptain ? " (주장)" : "") + "</button></li>";
-    }).join("") + "</ul>";
+        '<span class="num">' + (i + 1) + ".</span> " + esc(m.name) + (m.isCaptain ? " (주장)" : "") + "</button>" +
+        '<div class="stat-cells four">' + cell("goal", "골") + cell("assist", "어시") + cell("defense", "수비") +
+        cell("play", "활약도") + "</div></div>";
+    }).join("");
     h += "</div>";
   }
 
@@ -1543,6 +1581,15 @@ document.addEventListener("click", function (e) {
       match.goals = match.goals.filter(function (g) { return g.id !== id; });
       recalcScore(match);
     }, goal ? goal.memberName + " 골 기록을 취소했어요." : "");
+  }
+  else if (act === "daily" && m) {
+    var dk = btn.getAttribute("data-kind"), dd = Number(btn.getAttribute("data-delta"));
+    var dlabel = { goal: "골", assist: "어시스트", defense: "수비", play: "활약도" }[dk];
+    mutate(function () {
+      var day = S.daily[todayStr()] = S.daily[todayStr()] || {};
+      var rec = day[id] = day[id] || {};
+      rec[dk] = Math.max(0, (rec[dk] || 0) + dd);
+    }, dd > 0 ? m.name + " " + dlabel + " +1" : "");
   }
   else if (act === "stat" && m) {
     var kind = btn.getAttribute("data-kind"), d2 = Number(btn.getAttribute("data-delta"));
