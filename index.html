@@ -647,11 +647,11 @@ function rosterHtml() {
   var h = heroHtml() + matchToggleHtml();
   if (U.fcAllOpen) {
     h += '<div class="card mt"><h3 class="sec">FC 전체 명단 ' + S.members.length + '명</h3>' +
-      '<p class="dim small bold" style="margin:6px 0 0">번호 순 · FC 명단을 다시 누르면 접혀요.</p>' +
-      '<ul class="chips">' + sortMembers(S.members).map(function (m) {
-        return '<li><span class="chip"><span class="num">' + (m.number == null ? "–" : m.number) + "번</span> " +
-          esc(m.name) + "</span></li>";
-      }).join("") + "</ul></div>";
+      '<p class="dim small bold" style="margin:6px 0 0">가나다 순 · FC 명단을 다시 누르면 접혀요.</p>' +
+      '<ol style="margin:8px 0 0;padding-left:2.2em;font-size:20px;font-weight:800;line-height:1.9">' +
+      S.members.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); }).map(function (m) {
+        return "<li>" + esc(m.name) + "</li>";
+      }).join("") + "</ol></div>";
   }
   h += '<div class="green-card total-row" aria-label="전체 회원 ' + S.members.length + '명"><div>' +
     '<p class="bold lime" style="margin:0">전체 회원 수</p>' +
