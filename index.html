@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-14" />
+<meta name="app-version" content="2026-12-21-15" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -909,8 +909,11 @@ function decemberResultHtml() {
     groups.map(function (g) {
       return '<li><p style="margin:0;flex-shrink:0;line-height:1.25"><span class="score" style="display:block;font-size:20px;color:var(--gold);white-space:nowrap">' +
         g.rank + "위" + (g.names.length > 1 ? " 공동" : "") + '</span><span class="score" style="display:block;font-size:18px">' +
-        g.goals + '골</span></p><p class="bold" style="margin:0;font-size:18px;line-height:1.35">' +
-        g.names.map(esc).join(" · ") + "</p></li>";
+        g.goals + '골</span></p><p class="bold" style="margin:0;font-size:18px;line-height:1.35;display:flex;flex-wrap:wrap;gap:2px 14px">' +
+        // 줄 끝에 · 가 홀로 남지 않게 점 없이 이름만, 가나다 순
+        g.names.slice().sort(function (a, b) { return a.localeCompare(b, "ko"); }).map(function (n) {
+          return '<span style="white-space:nowrap">' + esc(n) + "</span>";
+        }).join("") + "</p></li>";
     }).join("") + "</ul></div></div>";
   return h;
 }
