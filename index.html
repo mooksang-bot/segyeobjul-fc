@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-4" />
+<meta name="app-version" content="2026-12-21-5" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -321,12 +321,12 @@ label .lab{font-size:16.5px;color:var(--text)}
     <h1 class="score">세겹줄 FC</h1>
     <p class="sub">경기 결과 · 선수 기록 · 회비 · 장부를<br />회원들과 함께 보는 공간이에요.</p>
     <form id="gate-form">
-      <label class="sr-only" for="gate-pw">입장 비밀번호</label>
-      <input id="gate-pw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호 입력" />
+      <label class="sr-only" for="gate-pw">회원 이름으로 입장</label>
+      <input id="gate-pw" type="text" autocomplete="name" enterkeyhint="go" placeholder="내 이름 입력 (예: 김병구)" />
       <p class="gate-err" id="gate-err" role="alert"></p>
       <button class="enter" type="submit">입장하기</button>
     </form>
-    <p class="gate-help">비밀번호를 한 번 맞히면 이 기기에서는 다시 묻지 않아요.<br />
+    <p class="gate-help">FC 명단에 있는 내 이름을 넣으면 들어가요. 한 번 들어가면 이 기기에서는 다시 묻지 않아요.<br />
     홈 화면에 추가하면 앱처럼 열 수 있어요. 아이폰은 공유 → 홈 화면에 추가, 삼성폰은 설치 안내를 눌러 주세요.</p>
   </div>
 </div>
@@ -1879,13 +1879,14 @@ if (!enteredBefore()) {
 }
 document.getElementById("gate-form").addEventListener("submit", function (e) {
   e.preventDefault();
-  var pw = document.getElementById("gate-pw").value.trim();
-  if (pw === ENTER_PASSWORD) {
+  var pw = document.getElementById("gate-pw").value.replace(/\s/g, "");
+  var isMember = pw && S.members.some(function (m) { return String(m.name).replace(/\s/g, "") === pw; });
+  if (isMember || pw === ENTER_PASSWORD) {
     rememberEntered();
     gate.hidden = true;
     notice("입장했어요. 다른 분이 입력한 내용은 자동으로 보여요.");
   } else {
-    document.getElementById("gate-err").textContent = "비밀번호가 달라요. 다시 입력해 주세요.";
+    document.getElementById("gate-err").textContent = "FC 명단에 없는 이름이에요. 다시 입력해 주세요.";
     document.getElementById("gate-pw").value = "";
     document.getElementById("gate-pw").focus();
   }
