@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-19" />
+<meta name="app-version" content="2026-12-21-20" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -2020,12 +2020,28 @@ function setSongBtn(on) {
     b.classList.toggle("on", on);
   });
 }
+var songUserOff = false;
 function toggleSong() {
+  songAutoArmed = false;
   if (song.paused) {
     song.play().then(function () { setSongBtn(true); })
       .catch(function () { notice("로고송을 틀지 못했어요. 무음 모드를 끄고 다시 눌러 주세요."); });
-  } else { song.pause(); setSongBtn(false); }
+  } else { songUserOff = true; song.pause(); setSongBtn(false); }
 }
+/* 자동 재생: 앱을 열면 바로 틀어 봐요. 휴대폰 브라우저는 소리 자동 재생을 막기 때문에,
+   막히면 화면을 처음 만지는 순간(이름 입력칸 누르기 등) 바로 틀어요. 스피커로 끄면 다시 켜지 않아요. */
+var songAutoArmed = true;
+function autoSong() {
+  if (!songAutoArmed || songUserOff || !song.paused) return;
+  song.play().then(function () { songAutoArmed = false; setSongBtn(true); }).catch(function () {});
+}
+autoSong();
+["pointerdown", "touchstart", "keydown"].forEach(function (ev) {
+  document.addEventListener(ev, function (e) {
+    if (e.target.closest && e.target.closest(".song-btn")) return; // 스피커 버튼은 직접 켜고 꺼요
+    autoSong();
+  }, { capture: true, passive: true });
+});
 document.getElementById("song-btn").addEventListener("click", toggleSong);
 document.getElementById("gate-song-btn").addEventListener("click", toggleSong);
 song.addEventListener("pause", function () { setSongBtn(false); });
