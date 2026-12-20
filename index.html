@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-1" />
+<meta name="app-version" content="2026-12-21-2" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -1366,9 +1366,13 @@ function ledgerHtml() {
 
 /* ---------- 렌더 ---------- */
 function render() {
-  document.getElementById("staff-line").innerHTML = S.staff.map(function (s) {
-    return "<b>" + esc(s.role) + "</b> " + esc(s.name);
-  }).join('<span style="color:rgba(255,255,255,.5)"> · </span>');
+  document.getElementById("staff-line").innerHTML = S.staff.reduce(function (lines, s, i) {
+    var item = "<b>" + esc(s.role) + "</b> " + esc(s.name);
+    if (i % 2 === 0) lines.push([item]); else lines[lines.length - 1].push(item);
+    return lines;
+  }, []).map(function (line) {
+    return line.join('<span style="color:rgba(255,255,255,.5)"> · </span>');
+  }).join("<br>");
   document.getElementById("nav").innerHTML = TABS.map(function (t) {
     return '<button type="button" data-act="tab" data-tab="' + t[0] + '"' +
       (U.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + "</button>";
