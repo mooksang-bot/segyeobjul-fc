@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-5" />
+<meta name="app-version" content="2026-12-21-6" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -231,6 +231,13 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .stat-cells.four{grid-template-columns:repeat(4,1fr);gap:5px}
 .stat-cells.four .stat-cell{padding:5px 3px}
 .stat-cells.four .btns button{min-height:44px;font-size:20px}
+.online-box{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;
+  padding:12px 16px;border-radius:20px;border:2px solid #39d353;background:var(--surface);color:var(--text);text-align:left}
+.online-box .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#39d353;margin-right:8px;
+  box-shadow:0 0 0 4px rgba(57,211,83,.25)}
+.online-box .lbl{font-size:21px;font-weight:900}
+.online-box .cnt{font-size:34px;font-weight:900;line-height:1}
+.online-box .cnt span{font-size:19px}
 .mvp{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 16px;border-radius:20px;
   background:linear-gradient(135deg,#7a5a00,#c99a06 55%,#f3cf43);color:#1d1400;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .mvp .cup{font-size:44px;line-height:1}
@@ -644,6 +651,47 @@ function mvpHtml() {
     '<div style="height:6px"></div>' +
     line("최고 득점상", scorer, "골", "아직 골 기록이 없어요") + "</div></div>";
 }
+/* ---------- 실제 접속중 ----------
+   입장한 회원은 화면을 보는 동안 30초마다 "접속중" 표시를 공유 저장소의 presence 칸에 남겨요.
+   (PATCH 라서 각자 자기 칸만 고치므로 서로 덮어쓰지 않아요.) 90초 안에 표시가 있으면 접속중으로 셉니다. */
+var PRESENCE_URL = STORE_URL.replace(/\/state$/, "/presence");
+var ONLINE_MS = 90000;
+var onlineIds = [];
+function myId() { try { return Number(localStorage.getItem("segyeobjul-fc-me")) || null; } catch (e) { return null; } }
+function pingPresence(gone) {
+  var id = myId(), body = {};
+  if (!id) return Promise.resolve();
+  body[id] = gone ? 0 : Date.now();
+  return fetch(PRESENCE_URL, { method: "PATCH", keepalive: !!gone,
+    headers: { "Content-Type": "application/json", "X-Mantle-Key": STORE_KEY }, body: JSON.stringify(body) });
+}
+function refreshOnline() {
+  if (document.visibilityState !== "visible" || !myId()) return;
+  pingPresence(false).then(function () {
+    return fetch(PRESENCE_URL, { cache: "no-store", headers: { "X-Mantle-Key": STORE_KEY } });
+  }).then(function (r) { return r.json(); }).then(function (p) {
+    var now = Date.now();
+    var ids = Object.keys(p || {}).filter(function (k) { return now - Number(p[k]) < ONLINE_MS; }).map(Number).sort();
+    if (ids.join() === onlineIds.join()) return;
+    onlineIds = ids;
+    if (!busyEditing()) render();
+  }).catch(function () { /* 인터넷이 잠깐 끊겨도 다음 확인 때 다시 해요 */ });
+}
+function onlineHtml() {
+  var list = onlineIds.map(function (id) { return memberById(id); }).filter(Boolean)
+    .sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
+  var h = '<button type="button" class="online-box" data-act="online-open" aria-expanded="' + !!U.onlineOpen + '">' +
+    '<span><span class="lbl"><span class="dot" aria-hidden="true"></span>실제 접속중</span>' +
+    '<span class="dim bold" style="display:block;font-size:16px">' + (U.onlineOpen ? "명단 접기 ▴" : "누르면 명단이 보여요 ▾") + "</span></span>" +
+    '<span class="score cnt">' + list.length + "<span>명</span></span></button>";
+  if (U.onlineOpen) {
+    h += '<div class="card mt">' + (list.length
+      ? '<ol style="margin:0;padding-left:2.2em;font-size:20px;font-weight:800;line-height:1.9">' +
+        list.map(function (m) { return "<li>" + esc(m.name) + "</li>"; }).join("") + "</ol>"
+      : '<p class="dim bold" style="margin:0">지금 접속중인 회원이 없어요.</p>') + "</div>";
+  }
+  return h;
+}
 function myVoteKey() { return "segyeobjul-fc-vote-" + todayStr(); }
 function myVote() { try { return Number(localStorage.getItem(myVoteKey())) || null; } catch (e) { return null; } }
 function voteHtml() {
@@ -721,6 +769,7 @@ function rosterHtml() {
     '<p style="margin:0;font-size:21px;font-weight:700;color:rgba(255,255,255,.92)">' +
     TEAMS.map(function (t) { return '<span style="white-space:nowrap">' + t + "팀 " + decemberTeam(t).members.length + "명</span>"; }).join(" · ") + "</p></div>" +
     '<p class="score total-num" style="margin:0">' + S.members.length + "<span>명</span></p></div>";
+  h += onlineHtml();
   h += mvpHtml();
   h += '<h2 class="sec score" style="margin-top:14px">12월 팀 배정</h2>' +
     '<p class="dim small bold" style="margin:4px 0 0">팀을 누르면 소속 회원 명단이 가나다 순으로 보여요.</p>';
@@ -1617,6 +1666,7 @@ document.addEventListener("click", function (e) {
       recalcScore(match);
     }, goal ? goal.memberName + " 골 기록을 취소했어요." : "");
   }
+  else if (act === "online-open") { U.onlineOpen = !U.onlineOpen; render(); }
   else if (act === "vote" && m) {
     var prev = myVote();
     loadRemote(false).then(function () {
@@ -1866,11 +1916,16 @@ document.addEventListener("submit", function (e) {
 });
 
 /* ---------- 비밀번호 입장 ---------- */
+// 접속중 표시를 위해 누가 들어왔는지(회원 번호)도 기억해요. 예전 방식으로 들어온 기기는 이름을 한 번 다시 물어요.
 function enteredBefore() {
-  try { return localStorage.getItem("segyeobjul-fc-entered") === "1"; } catch (err) { return false; }
+  try { return localStorage.getItem("segyeobjul-fc-entered") === "1" && !!localStorage.getItem("segyeobjul-fc-me"); }
+  catch (err) { return false; }
 }
-function rememberEntered() {
-  try { localStorage.setItem("segyeobjul-fc-entered", "1"); } catch (err) { /* 기억이 안 되는 기기에서는 다음에 다시 물어요 */ }
+function rememberEntered(memberId) {
+  try {
+    localStorage.setItem("segyeobjul-fc-entered", "1");
+    localStorage.setItem("segyeobjul-fc-me", memberId ? String(memberId) : "admin");
+  } catch (err) { /* 기억이 안 되는 기기에서는 다음에 다시 물어요 */ }
 }
 var gate = document.getElementById("gate");
 if (!enteredBefore()) {
@@ -1880,9 +1935,10 @@ if (!enteredBefore()) {
 document.getElementById("gate-form").addEventListener("submit", function (e) {
   e.preventDefault();
   var pw = document.getElementById("gate-pw").value.replace(/\s/g, "");
-  var isMember = pw && S.members.some(function (m) { return String(m.name).replace(/\s/g, "") === pw; });
-  if (isMember || pw === ENTER_PASSWORD) {
-    rememberEntered();
+  var me = pw && S.members.find(function (m) { return String(m.name).replace(/\s/g, "") === pw; });
+  if (me || pw === ENTER_PASSWORD) {
+    rememberEntered(me ? me.id : null);
+    refreshOnline();
     gate.hidden = true;
     notice("입장했어요. 다른 분이 입력한 내용은 자동으로 보여요.");
   } else {
@@ -1924,11 +1980,16 @@ function autoRefresh() {
 }
 setInterval(autoRefresh, 30000);
 document.addEventListener("visibilitychange", autoRefresh);
+setInterval(refreshOnline, 30000);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") refreshOnline(); else pingPresence(true).catch(function () {});
+});
+window.addEventListener("pagehide", function () { pingPresence(true).catch(function () {}); });
 
 /* ---------- 시작 ---------- */
 ensureShape();
 render();
-loadRemote(false);
+loadRemote(false).then(refreshOnline);
 </script>
 </body>
 </html>
