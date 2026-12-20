@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-39" />
+<meta name="app-version" content="2026-12-21-40" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -1326,14 +1326,15 @@ function tacticsHtml() {
     .sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
   if (roster.length === 0) h += '<p class="dim bold center mt">' + team + '팀 명단이 아직 없어요.</p>';
   else h += '<ul class="roster-grid" aria-label="' + team + '팀 명단">' + roster.map(function (m) {
-    var p = placed[m.id];
-    return '<li><button type="button" class="' + (p ? "placed" : "") + '" ' + (p || !edit ? "disabled " : "") +
-      'data-act="tactics-add" data-id="' + m.id + '" aria-label="' + (p
-        ? esc(m.name) + " 선수는 이미 " + p.team + "팀으로 작전판에 있어요"
-        : esc(m.name) + " 선수를 " + team + "팀으로 작전판에 추가") + '">' +
+    var p = placed[m.id], mine = p && p.team === team;
+    // 이름을 누르면 포지션 고르는 창이 열려요 (이미 이 팀에 있으면 선수 창)
+    return '<li><button type="button" class="' + (p ? "placed" : "") + '" ' + ((p && !mine) || !edit ? "disabled " : "") +
+      'data-act="' + (mine ? "tactics-open" : "tactics-add") + '" data-id="' + m.id + '" aria-label="' + (p
+        ? esc(m.name) + (mine ? " 선수 포지션 바꾸기" : " 선수는 이미 " + p.team + "팀으로 작전판에 있어요")
+        : esc(m.name) + " 선수 포지션 고르고 작전판에 올리기") + '">' +
       '<span class="rname">' + (m.number == null ? "" : '<span class="num">' + m.number + "</span> ") + esc(m.name) + "</span>" +
-      (p ? '<span class="rsub placed-tag placed-tag-' + p.team + '">' + p.team + "팀에 있음</span>"
-         : '<span class="rsub">＋ ' + team + "팀에 추가</span>") + "</button></li>";
+      (p ? '<span class="rsub placed-tag placed-tag-' + p.team + '">' + p.team + "팀" + (p.pos ? " · " + p.pos : "에 있음") + "</span>"
+         : '<span class="rsub">＋ 포지션 고르기</span>') + "</button></li>";
   }).join("") + "</ul>";
   h += "</section>";
   if (roster.length) {
@@ -1352,6 +1353,7 @@ function tacticsHtml() {
       }).join("") + "</ul></section>";
   }
   if (U.tacticsSelectedId) h += playerWindowHtml();
+  else if (U.posPickId) h += posPickHtml();
   return h;
 }
 /* 작전판에서 선수를 누르면 열리는 개인 창: 골·어시·수비·활약도 점수를 주고 저장하면 작전판으로 돌아가요 */
@@ -1389,6 +1391,21 @@ function playerWindowHtml() {
     }).join("") +
     '<button type="button" class="move-btn" data-act="tactics-remove" data-id="' + m.id +
     '" style="min-width:0;font-size:17px;background:var(--surface-alt);color:var(--danger);border:1px solid var(--border)">작전판에서 빼기</button>' +
+    "</div></div></div></div>";
+}
+/* 명단에서 이름을 누르면 열리는 포지션 고르기 창: 고르면 그 포지션(영어)으로 작전판에 올라가요 */
+function posPickHtml() {
+  var m = memberById(U.posPickId), team = U.tacticsTeam;
+  if (!m) return "";
+  return '<div class="team-page" role="dialog" aria-modal="true" aria-label="' + esc(m.name) + ' 포지션 고르기"><div class="team-page-in"><div class="card">' +
+    '<p class="score" style="font-size:28px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' + badge(team) + esc(m.name) + "</p>" +
+    '<p class="dim small bold" style="margin:6px 0 0">포지션을 고르면 ' + team + "팀 작전판 그 자리에 올라가요.</p>" +
+    '<div class="formation-grid pos-grid" role="group" aria-label="포지션 고르기">' + PITCH_POS.map(function (p) {
+      return '<button type="button" data-act="pos-pick" data-id="' + m.id + '" data-pos="' + p[0] + '" title="' + p[1] + '">' + p[0] + "</button>";
+    }).join("") + "</div>" +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">' +
+    '<button type="button" class="home-btn" style="justify-content:center;margin:0;font-size:18px" data-act="pos-pick" data-id="' + m.id + '" data-pos="">포지션 없이 올리기</button>' +
+    '<button type="button" class="home-btn" style="justify-content:center;margin:0;background:var(--surface-alt);color:var(--text)" data-act="pos-pick-cancel">취소</button>' +
     "</div></div></div></div>";
 }
 function openPlayerWindow(memberId) {
@@ -1797,7 +1814,7 @@ document.addEventListener("click", function (e) {
   if (!btn) return;
   var act = btn.getAttribute("data-act"), id = Number(btn.getAttribute("data-id")), team = btn.getAttribute("data-team");
   var m = id ? memberById(id) : null;
-  var tGuard = { formation: team, "tactics-add": U.tacticsTeam, "tactics-move": "token", "tactics-remove": "token",
+  var tGuard = { formation: team, "tactics-add": U.tacticsTeam, "pos-pick": U.tacticsTeam, "tactics-open": "token", "tactics-move": "token", "tactics-remove": "token",
     "draft-save": "token", "tactics-clear-ask": "coach", "tactics-clear": "coach" }[act];
   if (tGuard) {
     var tk = S.tactics.find(function (x) { return x.memberId === (id || U.tacticsSelectedId); });
@@ -1991,13 +2008,21 @@ document.addEventListener("click", function (e) {
       arrangeByPosition(team);
     }, team + "팀 전술을 " + fm + "(으)로 정했어요.");
   }
-  else if (act === "tactics-add" && m) {
-    var counts = { A: 0, B: 0, C: 0 };
+  else if (act === "tactics-add" && m) { U.posPickId = id; render(); }
+  else if (act === "tactics-open" && m) openPlayerWindow(id);
+  else if (act === "pos-pick-cancel") { U.posPickId = null; render(); }
+  else if (act === "pos-pick" && m) {
+    var counts = { A: 0, B: 0, C: 0 }, pk = btn.getAttribute("data-pos");
     S.tactics.forEach(function (t) { counts[t.team]++; });
     var slot = tacticSlot(U.tacticsTeam, counts[U.tacticsTeam]);
+    U.posPickId = null;
     mutate(function () {
-      S.tactics.push({ memberId: id, team: U.tacticsTeam, x: slot.x, y: slot.y });
-    }, m.name + " 선수를 " + U.tacticsTeam + "팀으로 작전판에 올렸어요.");
+      if (S.tactics.some(function (t) { return t.memberId === id; })) return;
+      var nt = { memberId: id, team: U.tacticsTeam, x: slot.x, y: slot.y };
+      if (pk) nt.pos = pk;
+      S.tactics.push(nt);
+      arrangeByPosition(U.tacticsTeam);
+    }, m.name + " 선수를 " + U.tacticsTeam + "팀 " + (pk || "") + (pk ? "(으)로" : "") + " 작전판에 올렸어요.");
   }
   else if (act === "tactics-move" && m) {
     mutate(function () {
