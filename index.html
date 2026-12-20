@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-20" />
+<meta name="app-version" content="2026-12-21-21" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -1992,6 +1992,7 @@ document.getElementById("gate-form").addEventListener("submit", function (e) {
   var me = pw && S.members.find(function (m) { return String(m.name).replace(/\s/g, "") === pw; });
   if (me) {
     rememberEntered(me.id);
+    stopSongOnEnter();
     refreshOnline();
     gate.hidden = true;
     notice("입장했어요. 다른 분이 입력한 내용은 자동으로 보여요.");
@@ -2032,9 +2033,12 @@ function toggleSong() {
    막히면 화면을 처음 만지는 순간(이름 입력칸 누르기 등) 바로 틀어요. 스피커로 끄면 다시 켜지 않아요. */
 var songAutoArmed = true;
 function autoSong() {
-  if (!songAutoArmed || songUserOff || !song.paused) return;
+  // 자동 재생은 입장 화면에서만
+  if (!songAutoArmed || songUserOff || !song.paused || document.getElementById("gate").hidden) return;
   song.play().then(function () { songAutoArmed = false; setSongBtn(true); }).catch(function () {});
 }
+// 이름을 넣고 입장하면 로고송을 꺼요 (스피커로 다시 켤 수 있어요)
+function stopSongOnEnter() { songAutoArmed = false; song.pause(); setSongBtn(false); }
 autoSong();
 ["pointerdown", "touchstart", "keydown"].forEach(function (ev) {
   document.addEventListener(ev, function (e) {
