@@ -660,7 +660,7 @@ function rosterHtml() {
     TEAMS.map(function (t) { return '<span style="white-space:nowrap">' + t + "팀 " + decemberTeam(t).members.length + "명</span>"; }).join(" · ") + "</p></div>" +
     '<p class="score total-num" style="margin:0">' + S.members.length + "<span>명</span></p></div>";
   h += '<h2 class="sec score" style="margin-top:14px">12월 팀 배정</h2>' +
-    '<p class="dim small bold" style="margin:4px 0 0">팀을 누르면 소속 회원 명단이 번호 순으로 보여요.</p>';
+    '<p class="dim small bold" style="margin:4px 0 0">팀을 누르면 소속 회원 명단이 가나다 순으로 보여요.</p>';
   h += '<div class="team-grid">' + TEAMS.map(function (team) {
     var t = decemberTeam(team), open = U.decOpenTeam === team;
     var captain = t.members.find(function (m) { return m.isCaptain; });
@@ -677,15 +677,11 @@ function rosterHtml() {
     var roster = t2.members.map(function (dm) {
       var m = memberById(dm.id);
       return { id: dm.id, name: m ? m.name : dm.name, number: m ? m.number : null, isCaptain: dm.isCaptain };
-    }).sort(function (a, b) {
-      if (a.number == null && b.number == null) return a.name.localeCompare(b.name, "ko");
-      if (a.number == null) return 1; if (b.number == null) return -1;
-      return a.number - b.number;
-    });
+    }).sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
     var selected = roster.find(function (m) { return m.id === U.decSelectedId; }) || null;
     h += '<div class="card mt"><h3 class="sec" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
       '<span class="badge badge-' + t2.team + ' score">' + t2.team + '팀 명단</span>' +
-      '<span class="dim small" style="font-weight:600">' + esc(t2.vest || VEST[t2.team]) + " · " + roster.length + "명 · 번호 순</span></h3>" +
+      '<span class="dim small" style="font-weight:600">' + esc(t2.vest || VEST[t2.team]) + " · " + roster.length + "명 · 가나다 순</span></h3>" +
       '<p class="dim small bold" style="margin:6px 0 0">이름을 누르면 다른 팀으로 이동하기 박스가 보여요.</p>';
     if (selected) {
       var goals = (S.december.scorers || []).find(function (s) { return s.memberId === selected.id; });
@@ -693,12 +689,12 @@ function rosterHtml() {
         (goals ? " · 12월 누적 " + goals.goals + "골" : ""), t2.team, "dec-move", selected.id);
     }
     if (roster.length === 0) h += '<p class="dim bold mt">아직 이 팀에 선수가 없어요.</p>';
-    else h += '<ul class="chips">' + roster.map(function (m) {
+    else h += '<ul class="chips" style="flex-direction:column;align-items:flex-start">' + roster.map(function (m, i) {
       var sel = m.id === U.decSelectedId;
       return '<li><button type="button" class="chip' + (sel ? " sel" : (m.isCaptain ? " captain" : "")) +
         '" data-act="dec-select" data-id="' + m.id + '" aria-pressed="' + sel + '" aria-label="' + esc(m.name) +
         ' 선수 다른 팀으로 이동하기 박스 ' + (sel ? "닫기" : "보기") + '">' + (sel ? "✓ " : "") +
-        '<span class="num">' + (m.number == null ? "–" : m.number) + "번</span> " + esc(m.name) +
+        '<span class="num">' + (i + 1) + ".</span> " + esc(m.name) +
         (m.isCaptain ? " (주장)" : "") + "</button></li>";
     }).join("") + "</ul>";
     h += "</div>";
@@ -810,21 +806,21 @@ function dayTeamCardHtml(team) {
   var day = S.days[U.date];
   var teamOf = {};
   day.assignments.forEach(function (a) { teamOf[a.memberId] = a.team; });
-  var roster = sortMembers(S.members.filter(function (m) { return teamOf[m.id] === team; }));
+  var roster = S.members.filter(function (m) { return teamOf[m.id] === team; }).sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
   var candidates = sortMembers(S.members.filter(function (m) { return teamOf[m.id] !== team; }));
   var h = '<button type="button" class="back-btn" data-act="day-team-back">← 팀별 인원으로 돌아가기</button>';
   h += '<section class="card" aria-label="' + team + '팀 명단" style="border-top:8px solid ' +
     ({ A: "#7fb800", B: "#e65100", C: "#1565c0" }[team]) + '">' +
     '<h3 class="sec" style="display:flex;align-items:center;gap:8px">' + badge(team) +
-    '<span class="dim small" style="font-weight:600">' + roster.length + "명 · 번호 순</span></h3>";
+    '<span class="dim small" style="font-weight:600">' + roster.length + "명 · 가나다 순</span></h3>";
   if (roster.length === 0) h += '<p class="dim mt">아직 선수가 없어요. 아래에서 이름을 추가해 주세요.</p>';
-  else h += '<ul class="rows">' + roster.map(function (m) {
+  else h += '<ul class="rows">' + roster.map(function (m, i) {
     var sel = m.id === U.daySelectedId;
     var row = '<li><div class="row-card" style="box-shadow:none;background:var(--surface-alt)' +
-      (sel ? ";outline:2px solid var(--accent)" : "") + '">' + numBadge(m) +
+      (sel ? ";outline:2px solid var(--accent)" : "") + '">' +
       '<button type="button" class="row-main" data-act="day-select" data-id="' + m.id + '" aria-expanded="' + sel +
       '" aria-label="' + esc(m.name) + ' 선수 다른 팀으로 이동하기 박스 ' + (sel ? "닫기" : "보기") + '">' +
-      '<span class="row-name">' + (m.number == null ? "" : m.number + "번 ") + esc(m.name) + "</span></button>" +
+      '<span class="row-name">' + (i + 1) + ". " + esc(m.name) + "</span></button>" +
       '<span class="dim" style="flex-shrink:0;border-radius:999px;background:var(--surface);border:1px solid var(--border);padding:5px 12px;font-size:15px;font-weight:900">' +
       (sel ? "이동 닫기 ▴" : "팀 이동 ▾") + "</span></div>";
     if (sel) row += moveBox(m.name, team, "day-move", m.id,
@@ -936,7 +932,7 @@ function recordDetailHtml() {
       ({ A: "#7fb800", B: "#e65100", C: "#1565c0" }[team]) + '">' + badge(team) +
       '<span class="score cnt" style="display:block">' + counts[team] + "<span>명</span></span>" +
       '<span class="dim bold" style="display:block">명단 보기 ▾</span></button>';
-  }).join("") + '</div><p class="dim small bold" style="margin:6px 0 0">팀을 누르면 소속 회원 명단이 번호 순으로 보여요.</p>';
+  }).join("") + '</div><p class="dim small bold" style="margin:6px 0 0">팀을 누르면 소속 회원 명단이 가나다 순으로 보여요.</p>';
   if (!day) {
     h += '<div class="card mt-lg center" style="padding:22px"><p class="score" style="font-size:23px;margin:0">이 날짜 경기 기록이 아직 없어요</p>' +
       '<p class="dim" style="margin:8px 0 0;line-height:1.6">경기를 만들면 A·B·C팀 편성과 1경기부터 5경기까지 스코어를 기록할 수 있어요.</p>' +
