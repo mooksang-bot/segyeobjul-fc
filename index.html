@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-11" />
+<meta name="app-version" content="2026-12-21-12" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -711,8 +711,7 @@ function loadVotes() {
   }).then(function (v) { voteBy = v || {}; voteDate = todayStr(); return voteBy; });
 }
 function voteCounts() {
-  // 예전 방식(기기별)으로 오늘 들어온 표도 함께 셉니다
-  var c = Object.assign({}, S.votes[todayStr()] || {});
+  var c = {};
   if (voteDate === todayStr()) Object.keys(voteBy).forEach(function (k) { var t = voteBy[k]; c[t] = (c[t] || 0) + 1; });
   return c;
 }
