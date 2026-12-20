@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-2" />
+<meta name="app-version" content="2026-12-21-3" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -268,6 +268,42 @@ label .lab{display:block;margin-bottom:4px;font-size:15px;font-weight:700;color:
 .center{text-align:center}
 .mt{margin-top:12px}.mt-lg{margin-top:20px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 가독성 강화 (2026-12-21): 50대 이상 스마트폰 기준 */
+:root{--dim:#2f4638;--border:#a9c39a}
+@media (prefers-color-scheme:dark){:root{--dim:#e2f0e6;--border:#3d8560}}
+body{font-size:19px;line-height:1.55;font-weight:600;letter-spacing:.01em}
+input,select,textarea{font-size:19px;font-weight:700}
+#sync-status{font-size:15.5px;color:#eef9e2}
+.sync-btns button{font-size:17px}
+#staff-line{font-weight:800;line-height:1.35;color:#fff}
+nav button{font-size:17.5px;min-height:62px;color:var(--text);opacity:.82}
+nav button.on{opacity:1}
+#notice .box{font-size:18px}
+.toggle button{font-size:20px;color:var(--text)}
+h2.sec{font-size:29px} h3.sec{font-size:25px}
+.dim{font-weight:700}
+.small{font-size:17.5px}
+.chip{font-size:18.5px;font-weight:800;min-height:50px}
+.day-scores{font-size:17.5px}
+.q-badge{font-size:17px}.q-score{font-size:20px}.q-result{font-size:15.5px}.q-scorers{font-size:16.5px;font-weight:700;color:var(--text)}
+.row-name{font-size:20.5px}.row-sub{font-size:17.5px;line-height:1.45}
+.mini-btn,.sub-btn{font-size:18px;font-weight:800}
+.err{font-size:17.5px}
+label .lab{font-size:16.5px;color:var(--text)}
+.pitch .empty{font-size:20px;color:#fff}
+.token .tname{font-size:15px;font-weight:800;background:rgba(0,0,0,.78);padding:2px 8px}
+.roster-grid .rname{font-size:17.5px}.roster-grid .rsub{font-size:15.5px;color:var(--text)}
+.leaders .t{font-size:17px}.leaders .n{font-size:20px}.leaders .c span{font-size:16.5px}
+.stat-right{font-size:17.5px}.hist{font-size:17.5px}
+.summary3 .t{font-size:17px;color:var(--text)}.summary3 .v{font-size:24px}.summary3 .v span{font-size:16.5px;color:var(--text)}
+.kind-tag{font-size:16px}.ledger-amt{font-size:19px}
+.extra-row{font-size:17.5px;font-weight:700}
+.stat-cell .t{font-size:17px;color:var(--text)}.stat-cell .t b{font-size:19px}
+.player-head .nm{font-size:20.5px;font-weight:800}.pos{font-size:16.5px}.goal-chip{font-size:17.5px;font-weight:800;min-height:48px}
+.score-btn .top{font-size:17px;color:var(--text)}.score-btn .line{font-size:20px;font-weight:800}
+.gate-box .sub{font-size:18.5px;color:#fff}.gate-help{font-size:16.5px;color:#eef9e2}.gate-err{font-size:18px}
+.foot-help{font-size:16.5px;line-height:1.65;color:var(--text)}
 </style>
 </head>
 <body>
@@ -1366,12 +1402,21 @@ function ledgerHtml() {
 
 /* ---------- 렌더 ---------- */
 function render() {
-  document.getElementById("staff-line").innerHTML = S.staff.reduce(function (lines, s, i) {
-    var item = "<b>" + esc(s.role) + "</b> " + esc(s.name);
-    if (i % 2 === 0) lines.push([item]); else lines[lines.length - 1].push(item);
-    return lines;
-  }, []).map(function (line) {
-    return line.join('<span style="color:rgba(255,255,255,.5)"> · </span>');
+  var staffGroups = [["단장"], ["감독", "코치"], ["총무", "회계"]];
+  var staffUsed = {};
+  var staffLines = staffGroups.map(function (roles) {
+    return roles.map(function (role) {
+      var s = S.staff.filter(function (x) { return x.role === role; })[0];
+      if (!s) return "";
+      staffUsed[s.id] = true;
+      return "<b>" + esc(s.role) + "</b> " + esc(s.name);
+    }).filter(Boolean);
+  }).filter(function (line) { return line.length; });
+  S.staff.forEach(function (s) {
+    if (!staffUsed[s.id]) staffLines.push(["<b>" + esc(s.role) + "</b> " + esc(s.name)]);
+  });
+  document.getElementById("staff-line").innerHTML = staffLines.map(function (line) {
+    return line.join('<span style="color:rgba(255,255,255,.65)"> · </span>');
   }).join("<br>");
   document.getElementById("nav").innerHTML = TABS.map(function (t) {
     return '<button type="button" data-act="tab" data-tab="' + t[0] + '"' +
