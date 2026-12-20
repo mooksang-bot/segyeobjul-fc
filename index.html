@@ -5,7 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
-<meta name="app-version" content="2026-12-21-38" />
+<meta name="app-version" content="2026-12-21-39" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#065f36" />
@@ -707,7 +707,8 @@ var PRESENCE_URL = STORE_URL.replace(/\/state$/, "/presence");
 var ONLINE_MS = 90000;
 var onlineIds = [];
 /* 작전판 수정 권한: 감독·코치는 모든 팀, 주장은 자기 팀만. 나머지 회원은 보기만 */
-function isCoach() { var me = memberById(myId()); return !!me && /감독|코치/.test(me.role || ""); }
+var MASTER = "김병구"; // 마스터: 모든 권한
+function isCoach() { var me = memberById(myId()); return !!me && (/감독|코치/.test(me.role || "") || me.name.replace(/\s/g, "") === MASTER); }
 function teamCaptain(team) { return decemberTeam(team).members.find(function (x) { return x.isCaptain; }); }
 function canEditTactics(team) {
   if (isCoach()) return true;
